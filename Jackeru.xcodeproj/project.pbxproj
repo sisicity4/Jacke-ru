@@ -1,0 +1,554 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04F025C5E97BB9D455A3B98E /* LibraryShelfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */; };
+		0F9A13268272CCD8E69E1CDC /* AlbumDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89623E3C75D0E0D0479F8095 /* AlbumDetailView.swift */; };
+		130FFCEA6A52B41BAA08E40F /* Domain.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5F1DC3484477E02EC4158F8 /* Domain.swift */; };
+		3CBA154D61C1035A8CB8341D /* JackeruApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23AF0F2B4D0C44E32AF043B7 /* JackeruApp.swift */; };
+		50B88BF4235110DDF7A2CDD0 /* SharedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5C738CD7B7646FDEC62436D /* SharedViews.swift */; };
+		633520EFD8C6941FD1A9B500 /* ID3TagEditor in Frameworks */ = {isa = PBXBuildFile; productRef = A2179E0FCD756C25E78AA2E7 /* ID3TagEditor */; };
+		7CF93AE8B77122C4FE3BC70B /* JackeruTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3456A0C31AA4CCFA8B729EFC /* JackeruTests.swift */; };
+		7D614CAA10D5128131D5A70D /* TrackEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */; };
+		7ECE5411C60443BA8D52432D /* SwiftTaggerMP4 in Frameworks */ = {isa = PBXBuildFile; productRef = 8BF3613B82AD3C7231B1F73C /* SwiftTaggerMP4 */; };
+		89933E3375B36F7FBEEDBDD5 /* LibraryServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732A93CF9D060F0F4098A11C /* LibraryServices.swift */; };
+		915C97ED2089F76D7D9C4CF9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A43CB15A322F3757D442F9 /* RootView.swift */; };
+		AE2CE8AD63956238DD49897B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */; };
+		C7312FAC1D141B7853B72D90 /* ArtworkInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */; };
+		D028023718C757D401984B6B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		C0158301EA4C25B1573532B9 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 31A2C734990D97B4888A1B84 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B6CD03291C2D1B3FFAB9AD8B;
+			remoteInfo = Jackeru;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		15A43CB15A322F3757D442F9 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		23AF0F2B4D0C44E32AF043B7 /* JackeruApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackeruApp.swift; sourceTree = "<group>"; };
+		3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryShelfView.swift; sourceTree = "<group>"; };
+		3456A0C31AA4CCFA8B729EFC /* JackeruTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackeruTests.swift; sourceTree = "<group>"; };
+		3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackEditorView.swift; sourceTree = "<group>"; };
+		732A93CF9D060F0F4098A11C /* LibraryServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryServices.swift; sourceTree = "<group>"; };
+		86EABD0396DA3B1CA9783E40 /* JackeruTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = JackeruTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		89623E3C75D0E0D0479F8095 /* AlbumDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumDetailView.swift; sourceTree = "<group>"; };
+		93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtworkInboxView.swift; sourceTree = "<group>"; };
+		C5F1DC3484477E02EC4158F8 /* Domain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Domain.swift; sourceTree = "<group>"; };
+		C6A34B1D8B8221D3EDD12356 /* Jackeru.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Jackeru.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		D5C738CD7B7646FDEC62436D /* SharedViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedViews.swift; sourceTree = "<group>"; };
+		E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		344CC5ACB2661F92CF34F20A /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				633520EFD8C6941FD1A9B500 /* ID3TagEditor in Frameworks */,
+				7ECE5411C60443BA8D52432D /* SwiftTaggerMP4 in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D845CF735ED8BDF1482450D /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				89623E3C75D0E0D0479F8095 /* AlbumDetailView.swift */,
+				93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */,
+				E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */,
+				3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */,
+				15A43CB15A322F3757D442F9 /* RootView.swift */,
+				D5C738CD7B7646FDEC62436D /* SharedViews.swift */,
+				5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		1B56DFD5E266A391D56A274D /* App */ = {
+			isa = PBXGroup;
+			children = (
+				23AF0F2B4D0C44E32AF043B7 /* JackeruApp.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		2486AA831A2F351542D56C35 /* JackeruTests */ = {
+			isa = PBXGroup;
+			children = (
+				3456A0C31AA4CCFA8B729EFC /* JackeruTests.swift */,
+			);
+			path = JackeruTests;
+			sourceTree = "<group>";
+		};
+		3E890A34D2EB521B18E8C4BA /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		3ED5139E5402B31B8A93E826 = {
+			isa = PBXGroup;
+			children = (
+				7984CAB0FF78021891B61C6C /* Jackeru */,
+				2486AA831A2F351542D56C35 /* JackeruTests */,
+				BB439EC5EA1EA3BB24579ACB /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		57F0B7712BB36002546FDF08 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				C5F1DC3484477E02EC4158F8 /* Domain.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		7984CAB0FF78021891B61C6C /* Jackeru */ = {
+			isa = PBXGroup;
+			children = (
+				1B56DFD5E266A391D56A274D /* App */,
+				57F0B7712BB36002546FDF08 /* Models */,
+				3E890A34D2EB521B18E8C4BA /* Resources */,
+				EF882245531227B335414E5D /* Services */,
+				0D845CF735ED8BDF1482450D /* Views */,
+			);
+			path = Jackeru;
+			sourceTree = "<group>";
+		};
+		BB439EC5EA1EA3BB24579ACB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C6A34B1D8B8221D3EDD12356 /* Jackeru.app */,
+				86EABD0396DA3B1CA9783E40 /* JackeruTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EF882245531227B335414E5D /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				732A93CF9D060F0F4098A11C /* LibraryServices.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B6CD03291C2D1B3FFAB9AD8B /* Jackeru */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8351EB8CD9E10E13FF1DEA58 /* Build configuration list for PBXNativeTarget "Jackeru" */;
+			buildPhases = (
+				0AACB587C06F1DBFFB1ECFC2 /* Sources */,
+				F448A490A7B4DB7FF222C097 /* Resources */,
+				344CC5ACB2661F92CF34F20A /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Jackeru;
+			packageProductDependencies = (
+				A2179E0FCD756C25E78AA2E7 /* ID3TagEditor */,
+				8BF3613B82AD3C7231B1F73C /* SwiftTaggerMP4 */,
+			);
+			productName = Jackeru;
+			productReference = C6A34B1D8B8221D3EDD12356 /* Jackeru.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DA90568939530E5B84224DE0 /* JackeruTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 884F7D27B3EBB453093826BE /* Build configuration list for PBXNativeTarget "JackeruTests" */;
+			buildPhases = (
+				81852E2D62A6B9316E0CFA25 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				0D8A7F7F87D49CA6FB508970 /* PBXTargetDependency */,
+			);
+			name = JackeruTests;
+			packageProductDependencies = (
+			);
+			productName = JackeruTests;
+			productReference = 86EABD0396DA3B1CA9783E40 /* JackeruTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		31A2C734990D97B4888A1B84 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					B6CD03291C2D1B3FFAB9AD8B = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					DA90568939530E5B84224DE0 = {
+						DevelopmentTeam = "";
+					};
+				};
+			};
+			buildConfigurationList = AA9A3870A3D8D8844D720FAB /* Build configuration list for PBXProject "Jackeru" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 3ED5139E5402B31B8A93E826;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				A0E8A136EC943E447912AD96 /* XCRemoteSwiftPackageReference "ID3TagEditor" */,
+				5034D00DB766985FC50029F8 /* XCRemoteSwiftPackageReference "SwiftTaggerMP4" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BB439EC5EA1EA3BB24579ACB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B6CD03291C2D1B3FFAB9AD8B /* Jackeru */,
+				DA90568939530E5B84224DE0 /* JackeruTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F448A490A7B4DB7FF222C097 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				AE2CE8AD63956238DD49897B /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0AACB587C06F1DBFFB1ECFC2 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0F9A13268272CCD8E69E1CDC /* AlbumDetailView.swift in Sources */,
+				C7312FAC1D141B7853B72D90 /* ArtworkInboxView.swift in Sources */,
+				D028023718C757D401984B6B /* DashboardView.swift in Sources */,
+				130FFCEA6A52B41BAA08E40F /* Domain.swift in Sources */,
+				3CBA154D61C1035A8CB8341D /* JackeruApp.swift in Sources */,
+				89933E3375B36F7FBEEDBDD5 /* LibraryServices.swift in Sources */,
+				04F025C5E97BB9D455A3B98E /* LibraryShelfView.swift in Sources */,
+				915C97ED2089F76D7D9C4CF9 /* RootView.swift in Sources */,
+				50B88BF4235110DDF7A2CDD0 /* SharedViews.swift in Sources */,
+				7D614CAA10D5128131D5A70D /* TrackEditorView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		81852E2D62A6B9316E0CFA25 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7CF93AE8B77122C4FE3BC70B /* JackeruTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		0D8A7F7F87D49CA6FB508970 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B6CD03291C2D1B3FFAB9AD8B /* Jackeru */;
+			targetProxy = C0158301EA4C25B1573532B9 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		1AE7551373E37567520B7409 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.taiga.JackeruTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Jackeru.app/Jackeru";
+			};
+			name = Debug;
+		};
+		1F07B968C5FB8508F78D756A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		28FC2270B2482075D8DE456F /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "ジャケる";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アートワーク画像を取り込むために写真ライブラリを利用します。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = NO;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.taiga.Jackeru;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		8FF763C9A04588C58C28C364 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "ジャケる";
+				INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace = YES;
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アートワーク画像を取り込むために写真ライブラリを利用します。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIFileSharingEnabled = NO;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.taiga.Jackeru;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B25B4924A76BF027993353EF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		D2DDD7B3AC48BAC0E00CC0AC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = dev.taiga.JackeruTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Jackeru.app/Jackeru";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8351EB8CD9E10E13FF1DEA58 /* Build configuration list for PBXNativeTarget "Jackeru" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				28FC2270B2482075D8DE456F /* Debug */,
+				8FF763C9A04588C58C28C364 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		884F7D27B3EBB453093826BE /* Build configuration list for PBXNativeTarget "JackeruTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1AE7551373E37567520B7409 /* Debug */,
+				D2DDD7B3AC48BAC0E00CC0AC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AA9A3870A3D8D8844D720FAB /* Build configuration list for PBXProject "Jackeru" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1F07B968C5FB8508F78D756A /* Debug */,
+				B25B4924A76BF027993353EF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		5034D00DB766985FC50029F8 /* XCRemoteSwiftPackageReference "SwiftTaggerMP4" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/NCrusher74/SwiftTaggerMP4.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.8.3;
+			};
+		};
+		A0E8A136EC943E447912AD96 /* XCRemoteSwiftPackageReference "ID3TagEditor" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/chicio/ID3TagEditor.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 5.5.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		8BF3613B82AD3C7231B1F73C /* SwiftTaggerMP4 */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5034D00DB766985FC50029F8 /* XCRemoteSwiftPackageReference "SwiftTaggerMP4" */;
+			productName = SwiftTaggerMP4;
+		};
+		A2179E0FCD756C25E78AA2E7 /* ID3TagEditor */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A0E8A136EC943E447912AD96 /* XCRemoteSwiftPackageReference "ID3TagEditor" */;
+			productName = ID3TagEditor;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = 31A2C734990D97B4888A1B84 /* Project object */;
+}

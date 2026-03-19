@@ -1,0 +1,41 @@
+# ジャケる
+
+「自分で持っている音楽を、整えて、集めて、愛でるためのアプリ」。
+
+`ジャケる` は、`mp3` / `m4a` のようなローカル音源を Files から読み込み、タグとアートワークを整え、アルバム単位で静かに眺められる iPhone 向け SwiftUI アプリです。ストリーミング再生ではなく、所有している作品を気持ちよく保つことを主目的にしています。
+
+## Current MVP
+- Files アプリ経由のローカル音源 import
+- `mp3` / `m4a` のメタデータ読込
+- 曲名 / アーティスト / アルバム / Album Artist / Track / Disc / 年 / Genre / コメント / アートワーク編集
+- 正方形 JPEG のアートワーク正規化と埋め込み
+- 同一アルバムへのアートワーク一括適用
+- アートワーク未設定アルバムの一覧化と完成率表示
+- 最近追加 / 最近編集 / 完成 / 未完成 のコレクション表示
+- 保存前バックアップと最新バックアップの復元
+
+## Tooling
+- Xcode 26.3
+- Swift 6.2
+- XcodeGen
+- Swift Packages:
+  - `ID3TagEditor` for `mp3`
+  - `SwiftTaggerMP4` for `m4a`
+
+## Quick Start
+```bash
+xcodegen generate
+open Jackeru.xcodeproj
+```
+
+CLI build:
+```bash
+xcodebuild -project Jackeru.xcodeproj -scheme Jackeru -destination 'platform=iOS Simulator,name=iPhone 16' build
+```
+
+## Docs
+- [product-plan.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/product-plan.md)
+- [status.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/status.md)
+- [research.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/research.md)
+- [retrospective.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/retrospective.md)
+

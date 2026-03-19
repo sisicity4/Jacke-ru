@@ -1,0 +1,52 @@
+name: Jackeru
+options:
+  bundleIdPrefix: dev.taiga
+  deploymentTarget:
+    iOS: "18.0"
+packages:
+  ID3TagEditor:
+    url: https://github.com/chicio/ID3TagEditor.git
+    from: 5.5.0
+  SwiftTaggerMP4:
+    url: https://github.com/NCrusher74/SwiftTaggerMP4.git
+    from: 1.8.3
+settings:
+  base:
+    SWIFT_VERSION: 6.0
+    DEVELOPMENT_TEAM: ""
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+targets:
+  Jackeru:
+    type: application
+    platform: iOS
+    sources:
+      - path: Jackeru
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.taiga.Jackeru
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_CFBundleDisplayName: ジャケる
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: アートワーク画像を取り込むために写真ライブラリを利用します。
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
+        INFOPLIST_KEY_UIFileSharingEnabled: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: ID3TagEditor
+      - package: SwiftTaggerMP4
+  JackeruTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: JackeruTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.taiga.JackeruTests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: Jackeru

@@ -1,0 +1,206 @@
+import Foundation
+
+enum AudioFormat: String, Codable, CaseIterable, Sendable {
+    case mp3
+    case m4a
+
+    init?(fileExtension: String) {
+        switch fileExtension.lowercased() {
+        case "mp3":
+            self = .mp3
+        case "m4a", "mp4":
+            self = .m4a
+        default:
+            return nil
+        }
+    }
+
+    var fileExtension: String { rawValue }
+}
+
+struct TrackTagSnapshot: Codable, Hashable, Sendable {
+    var title: String
+    var artist: String
+    var albumTitle: String
+    var albumArtist: String
+    var trackNumber: Int?
+    var discNumber: Int?
+    var year: Int?
+    var genre: String
+    var comment: String
+
+    static let empty = TrackTagSnapshot(
+        title: "",
+        artist: "",
+        albumTitle: "",
+        albumArtist: "",
+        trackNumber: nil,
+        discNumber: nil,
+        year: nil,
+        genre: "",
+        comment: ""
+    )
+
+    func normalized() -> TrackTagSnapshot {
+        TrackTagSnapshot(
+            title: title.trimmingCharacters(in: .whitespacesAndNewlines),
+            artist: artist.trimmingCharacters(in: .whitespacesAndNewlines),
+            albumTitle: albumTitle.trimmingCharacters(in: .whitespacesAndNewlines),
+            albumArtist: albumArtist.trimmingCharacters(in: .whitespacesAndNewlines),
+            trackNumber: trackNumber.flatMap { $0 > 0 ? $0 : nil },
+            discNumber: discNumber.flatMap { $0 > 0 ? $0 : nil },
+            year: year.flatMap { (1900...2100).contains($0) ? $0 : nil },
+            genre: genre.trimmingCharacters(in: .whitespacesAndNewlines),
+            comment: comment.trimmingCharacters(in: .whitespacesAndNewlines)
+        )
+    }
+}
+
+struct MusicTrack: Codable, Identifiable, Hashable, Sendable {
+    let id: UUID
+    var originalFileName: String
+    var relativeAudioPath: String
+    var relativeArtworkPath: String?
+    var format: AudioFormat
+    var tags: TrackTagSnapshot
+    var importedAt: Date
+    var editedAt: Date
+
+    var albumGroupingKey: String {
+        let artistSeed = tags.albumArtist.nonEmpty ?? tags.artist.nonEmpty ?? "unknown-artist"
+        let albumSeed = tags.albumTitle.nonEmpty ?? originalFileName.deletingPathExtension
+        return "\(artistSeed.foldedForMatching)|\(albumSeed.foldedForMatching)"
+    }
+
+    var fileStem: String {
+        originalFileName.deletingPathExtension
+    }
+}
+
+enum AlbumIssue: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
+    case missingArtwork = "Artwork Missing"
+    case mixedArtwork = "Artwork Mixed"
+    case missingTrackNumbers = "Track Numbers Missing"
+    case inconsistentDiscNumbers = "Disc Numbers Inconsistent"
+    case inconsistentAlbumArtist = "Album Artist Mismatch"
+
+    var id: String { rawValue }
+}
+
+struct AlbumSummary: Identifiable, Hashable, Sendable {
+    let id: String
+    let title: String
+    let artist: String
+    let artworkPath: String?
+    let tracks: [MusicTrack]
+    let issues: [AlbumIssue]
+    let completionRate: Double
+    let importedAt: Date
+    let editedAt: Date
+
+    var isComplete: Bool {
+        completionRate >= 1.0 && issues.isEmpty
+    }
+
+    var missingArtworkCount: Int {
+        tracks.filter { $0.relativeArtworkPath == nil }.count
+    }
+
+    var totalTracks: Int {
+        tracks.count
+    }
+
+    static func build(from tracks: [MusicTrack]) -> [AlbumSummary] {
+        Dictionary(grouping: tracks, by: \.albumGroupingKey)
+            .values
+            .map(Self.make(for:))
+            .sorted { lhs, rhs in
+                lhs.importedAt > rhs.importedAt
+            }
+    }
+
+    static func make(for tracks: [MusicTrack]) -> AlbumSummary {
+        let sortedTracks = tracks.sorted {
+            ($0.tags.discNumber ?? 0, $0.tags.trackNumber ?? 0, $0.originalFileName) <
+            ($1.tags.discNumber ?? 0, $1.tags.trackNumber ?? 0, $1.originalFileName)
+        }
+        let first = sortedTracks.first!
+        let title = first.tags.albumTitle.nonEmpty ?? first.fileStem
+        let artist = first.tags.albumArtist.nonEmpty ?? first.tags.artist.nonEmpty ?? "Unknown Artist"
+        let artworkCount = sortedTracks.filter { $0.relativeArtworkPath != nil }.count
+        let completionRate = sortedTracks.isEmpty ? 0 : Double(artworkCount) / Double(sortedTracks.count)
+        let albumArtists = Set(sortedTracks.map { ($0.tags.albumArtist.nonEmpty ?? "").foldedForMatching }.filter { !$0.isEmpty })
+        let discNumbers = Set(sortedTracks.compactMap(\.tags.discNumber))
+        let missingTrackNumbers = sortedTracks.contains { $0.tags.trackNumber == nil }
+        var issues: [AlbumIssue] = []
+        if artworkCount == 0 {
+            issues.append(.missingArtwork)
+        } else if artworkCount < sortedTracks.count {
+            issues.append(.mixedArtwork)
+        }
+        if missingTrackNumbers {
+            issues.append(.missingTrackNumbers)
+        }
+        if discNumbers.count > 1 && discNumbers.contains(where: { $0 <= 0 }) == false {
+            issues.append(.inconsistentDiscNumbers)
+        }
+        if albumArtists.count > 1 {
+            issues.append(.inconsistentAlbumArtist)
+        }
+        return AlbumSummary(
+            id: first.albumGroupingKey,
+            title: title,
+            artist: artist,
+            artworkPath: sortedTracks.compactMap(\.relativeArtworkPath).first,
+            tracks: sortedTracks,
+            issues: issues,
+            completionRate: completionRate,
+            importedAt: sortedTracks.map(\.importedAt).max() ?? .distantPast,
+            editedAt: sortedTracks.map(\.editedAt).max() ?? .distantPast
+        )
+    }
+}
+
+struct NearDuplicateIssue: Identifiable, Hashable, Sendable {
+    let id: String
+    let leftAlbumID: String
+    let rightAlbumID: String
+    let message: String
+}
+
+struct LibrarySnapshot: Codable, Sendable {
+    var tracks: [MusicTrack]
+}
+
+enum ShelfFilter: String, CaseIterable, Identifiable {
+    case all = "All"
+    case completed = "Completed"
+    case incomplete = "Incomplete"
+    case recent = "Recent"
+
+    var id: String { rawValue }
+}
+
+struct TrackEditorDraft: Equatable, Sendable {
+    var tags: TrackTagSnapshot
+    var artworkData: Data?
+    var applyArtworkToAlbum: Bool
+}
+
+extension String {
+    var nonEmpty: String? {
+        isEmpty ? nil : self
+    }
+
+    var deletingPathExtension: String {
+        (self as NSString).deletingPathExtension
+    }
+
+    var foldedForMatching: String {
+        folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .joined()
+    }
+}
+

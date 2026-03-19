@@ -1,0 +1,26 @@
+# Jacke-ru Agent Guide
+
+## Product Spine
+- The app is for caring for owned local music, not streaming.
+- The core loop is import -> inspect gaps -> edit tags/artwork -> complete albums -> admire the shelf.
+- MVP scope stays centered on tag editing and collection browsing.
+
+## Architecture Rules
+- Keep `View`, `Model`, and `Service` responsibilities separate.
+- Prefer lightweight local persistence over premature infrastructure.
+- Imported files are copied into the app sandbox before mutation.
+- Every metadata write creates a recoverable backup.
+- Artwork is normalized to square JPEG before embedding.
+
+## Repo Workflow
+- Use `project.yml` as the single source of truth for the Xcode project.
+- Regenerate `Jackeru.xcodeproj` with `xcodegen generate` after project changes.
+- Keep product decisions in `docs/` so the implementation and roadmap do not drift.
+
+## Docs Map
+- `README.md`: quickstart and app overview.
+- `docs/product-plan.md`: concept, IA, data model, screen flow, implementation order.
+- `docs/status.md`: implemented and deferred scope.
+- `docs/research.md`: external references and compatibility notes.
+- `docs/retrospective.md`: tradeoffs and next iterations.
+
