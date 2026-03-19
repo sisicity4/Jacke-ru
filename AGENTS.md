@@ -17,10 +17,15 @@
 - Regenerate `Jackeru.xcodeproj` with `xcodegen generate` after project changes.
 - Keep product decisions in `docs/` so the implementation and roadmap do not drift.
 
+## Documentation Rules
+- Keep `AGENTS.md` concise; use it as an index and operating guide, not a long-form research dump.
+- Put competitor research and product positioning updates in `docs/competitive-analysis-ja.md`.
+- Update `docs/status.md` and `docs/retrospective.md` when scope or implementation tradeoffs change.
+
 ## Docs Map
 - `README.md`: quickstart and app overview.
 - `docs/product-plan.md`: concept, IA, data model, screen flow, implementation order.
 - `docs/status.md`: implemented and deferred scope.
 - `docs/research.md`: external references and compatibility notes.
+- `docs/competitive-analysis-ja.md`: 競合比較、差別化ポイント、日本語のポジショニング整理。
 - `docs/retrospective.md`: tradeoffs and next iterations.
-

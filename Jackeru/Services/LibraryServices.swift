@@ -17,6 +17,7 @@ enum LibraryError: LocalizedError {
     case trackNotFound
     case missingClipboardImage
     case backupNotFound
+    case persistenceFailed(String)
 
     var errorDescription: String? {
         switch self {
@@ -30,6 +31,8 @@ enum LibraryError: LocalizedError {
             return "クリップボードに画像がありません。"
         case .backupNotFound:
             return "復元できるバックアップがありません。"
+        case let .persistenceFailed(message):
+            return "ライブラリの保存に失敗しました。\(message)"
         }
     }
 }
@@ -39,11 +42,53 @@ struct ImportedMetadata {
     var artworkData: Data?
 }
 
+protocol AudioMetadataReading {
+    func read(from url: URL, format: AudioFormat, fallbackTitle: String) throws -> ImportedMetadata
+}
+
+protocol AudioTagWriting {
+    func write(tags: TrackTagSnapshot, artworkData: Data?, to url: URL, format: AudioFormat) throws
+}
+
+protocol ArtworkNormalizing {
+    func normalizedJPEGData(from data: Data, maxDimension: CGFloat) throws -> Data
+}
+
+private extension ArtworkNormalizing {
+    func normalizedJPEGData(from data: Data) throws -> Data {
+        try normalizedJPEGData(from: data, maxDimension: 1600)
+    }
+}
+
+protocol BackupServicing {
+    @discardableResult
+    func snapshot(for track: MusicTrack, libraryRoot: URL, backupDirectory: URL) throws -> URL?
+    func latestBackup(for track: MusicTrack, backupDirectory: URL) -> URL?
+    func trimBackups(for track: MusicTrack, backupDirectory: URL, keeping maxCount: Int)
+}
+
 struct AudioImportService {
     static let supportedTypes: [UTType] = [
         UTType(filenameExtension: "mp3"),
         UTType(filenameExtension: "m4a")
     ].compactMap { $0 }
+}
+
+private struct ImportedTrackStage {
+    let track: MusicTrack
+    let createdFileURLs: [URL]
+}
+
+private struct TrackMutation {
+    let trackID: UUID
+    let tags: TrackTagSnapshot
+    let artworkData: Data?
+}
+
+private struct ArtworkRollbackState {
+    let trackID: UUID
+    let originalRelativePath: String?
+    let originalData: Data?
 }
 
 @MainActor
@@ -54,11 +99,12 @@ final class LibraryStore: ObservableObject {
     @Published var lastError: String?
     @Published var bannerMessage: String?
 
-    private let fileManager = FileManager.default
-    private let metadataReader = AudioMetadataReader()
-    private let tagWriter = AudioTagWriter()
-    private let artworkNormalizer = ArtworkNormalizationService()
-    private let backupService = BackupService()
+    private let fileManager: FileManager
+    private let metadataReader: any AudioMetadataReading
+    private let tagWriter: any AudioTagWriting
+    private let artworkNormalizer: any ArtworkNormalizing
+    private let backupService: any BackupServicing
+    private let maximumBackupCount = 10
 
     let rootURL: URL
     let audioDirectory: URL
@@ -66,18 +112,36 @@ final class LibraryStore: ObservableObject {
     let backupDirectory: URL
     let snapshotURL: URL
 
-    init() {
-        let appSupport = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
-        rootURL = appSupport.appendingPathComponent("JackeruLibrary", isDirectory: true)
-        audioDirectory = rootURL.appendingPathComponent("Audio", isDirectory: true)
-        artworkDirectory = rootURL.appendingPathComponent("Artwork", isDirectory: true)
-        backupDirectory = rootURL.appendingPathComponent("Backups", isDirectory: true)
-        snapshotURL = rootURL.appendingPathComponent("library.json")
+    init(
+        rootURL: URL? = nil,
+        fileManager: FileManager = .default,
+        metadataReader: any AudioMetadataReading = AudioMetadataReader(),
+        tagWriter: any AudioTagWriting = AudioTagWriter(),
+        artworkNormalizer: any ArtworkNormalizing = ArtworkNormalizationService(),
+        backupService: any BackupServicing = BackupService()
+    ) {
+        self.fileManager = fileManager
+        self.metadataReader = metadataReader
+        self.tagWriter = tagWriter
+        self.artworkNormalizer = artworkNormalizer
+        self.backupService = backupService
 
-        try? fileManager.createDirectory(at: audioDirectory, withIntermediateDirectories: true)
-        try? fileManager.createDirectory(at: artworkDirectory, withIntermediateDirectories: true)
-        try? fileManager.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
-        loadSnapshot()
+        let appSupport = rootURL ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
+            .appendingPathComponent("JackeruLibrary", isDirectory: true)
+        self.rootURL = appSupport
+        audioDirectory = appSupport.appendingPathComponent("Audio", isDirectory: true)
+        artworkDirectory = appSupport.appendingPathComponent("Artwork", isDirectory: true)
+        backupDirectory = appSupport.appendingPathComponent("Backups", isDirectory: true)
+        snapshotURL = appSupport.appendingPathComponent("library.json")
+
+        do {
+            try createLibraryDirectories()
+            try loadSnapshot()
+        } catch {
+            tracks = []
+            duplicateIssues = []
+            lastError = error.localizedDescription
+        }
     }
 
     var albumSummaries: [AlbumSummary] {
@@ -112,171 +176,130 @@ final class LibraryStore: ObservableObject {
         backupService.latestBackup(for: track, backupDirectory: backupDirectory) != nil
     }
 
-    func applyArtworkToAlbum(_ data: Data, albumID: String) async {
-        guard let album = album(id: albumID) else { return }
+    @discardableResult
+    func applyArtworkToAlbum(_ data: Data, albumID: String) async -> Bool {
+        guard let album = album(id: albumID) else { return false }
         do {
-            for (index, track) in album.tracks.enumerated() {
-                try applyArtworkData(data, to: track.id, persist: index == album.tracks.count - 1)
+            let normalizedArtwork = try artworkNormalizer.normalizedJPEGData(from: data)
+            let mutations = album.tracks.map {
+                TrackMutation(trackID: $0.id, tags: $0.tags, artworkData: normalizedArtwork)
             }
+            try commit(mutations: mutations)
             bannerMessage = "アルバム全体にアートワークを適用しました。"
+            return true
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 
-    func importAudio(from urls: [URL]) async {
-        guard !urls.isEmpty else { return }
+    @discardableResult
+    func importAudio(from urls: [URL]) async -> Bool {
+        guard !urls.isEmpty else { return false }
         isImporting = true
         defer { isImporting = false }
 
+        var importedTracks: [MusicTrack] = []
+        var stagedFiles: [URL] = []
+
         do {
-            var newTracks: [MusicTrack] = []
             for sourceURL in urls {
-                let accessing = sourceURL.startAccessingSecurityScopedResource()
-                defer {
-                    if accessing {
-                        sourceURL.stopAccessingSecurityScopedResource()
-                    }
-                }
-
-                let fileExtension = sourceURL.pathExtension.lowercased()
-                guard let format = AudioFormat(fileExtension: fileExtension) else {
-                    continue
-                }
-
-                let newID = UUID()
-                let audioFileName = "\(newID.uuidString).\(format.fileExtension)"
-                let destinationURL = audioDirectory.appendingPathComponent(audioFileName)
-                if fileManager.fileExists(atPath: destinationURL.path) {
-                    try fileManager.removeItem(at: destinationURL)
-                }
-                try fileManager.copyItem(at: sourceURL, to: destinationURL)
-
-                var metadata = try metadataReader.read(from: destinationURL, format: format, fallbackTitle: sourceURL.deletingPathExtension().lastPathComponent)
-                metadata.tags = metadata.tags.normalized()
-
-                var artworkPath: String?
-                var normalizedArtworkData: Data?
-                if let artworkData = metadata.artworkData {
-                    normalizedArtworkData = try artworkNormalizer.normalizedJPEGData(from: artworkData)
-                    let saved = try saveArtworkData(normalizedArtworkData!, name: newID.uuidString)
-                    artworkPath = saved
-                }
-
-                try tagWriter.write(
-                    tags: metadata.tags,
-                    artworkData: normalizedArtworkData,
-                    to: destinationURL,
-                    format: format
-                )
-
-                let now = Date()
-                let track = MusicTrack(
-                    id: newID,
-                    originalFileName: sourceURL.lastPathComponent,
-                    relativeAudioPath: "Audio/\(audioFileName)",
-                    relativeArtworkPath: artworkPath,
-                    format: format,
-                    tags: metadata.tags,
-                    importedAt: now,
-                    editedAt: now
-                )
-                newTracks.append(track)
+                let staged = try importTrackStage(from: sourceURL)
+                importedTracks.append(staged.track)
+                stagedFiles.append(contentsOf: staged.createdFileURLs)
             }
-            tracks.insert(contentsOf: newTracks, at: 0)
-            persistSnapshot()
+
+            let nextTracks = importedTracks + tracks
+            try persistSnapshot(for: nextTracks)
+            tracks = nextTracks
             recomputeDuplicateIssues()
-            if !newTracks.isEmpty {
-                bannerMessage = "\(newTracks.count)曲を取り込みました。"
+
+            if !importedTracks.isEmpty {
+                bannerMessage = "\(importedTracks.count)曲を取り込みました。"
             }
+            return !importedTracks.isEmpty
         } catch {
+            cleanupImportedFiles(stagedFiles)
             lastError = error.localizedDescription
+            return false
         }
     }
 
-    func saveEdits(trackID: UUID, draft: TrackEditorDraft) async {
-        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else {
+    @discardableResult
+    func saveEdits(trackID: UUID, draft: TrackEditorDraft) async -> Bool {
+        guard let track = track(id: trackID) else {
             lastError = LibraryError.trackNotFound.localizedDescription
-            return
+            return false
         }
 
         do {
-            var track = tracks[index]
             let normalizedTags = draft.tags.normalized()
-            let audioURL = rootURL.appendingPathComponent(track.relativeAudioPath)
-            try backupService.snapshot(for: track, libraryRoot: rootURL, backupDirectory: backupDirectory)
+            let artworkData = try normalizedArtworkData(for: track, incomingArtworkData: draft.artworkData)
+            var mutations = [TrackMutation(trackID: trackID, tags: normalizedTags, artworkData: artworkData)]
 
-            var artworkPath = track.relativeArtworkPath
-            var artworkData: Data?
-            if let incomingArtwork = draft.artworkData {
-                let normalizedArtwork = try artworkNormalizer.normalizedJPEGData(from: incomingArtwork)
-                artworkPath = try saveArtworkData(normalizedArtwork, name: track.id.uuidString)
-                artworkData = normalizedArtwork
-            } else if let existingArtworkPath = track.relativeArtworkPath {
-                let existingURL = rootURL.appendingPathComponent(existingArtworkPath)
-                artworkData = try? Data(contentsOf: existingURL)
+            if draft.applyArtworkToAlbum,
+               let artworkData,
+               let album = album(id: track.albumGroupingKey) {
+                let siblingMutations = album.tracks
+                    .filter { $0.id != trackID }
+                    .map { TrackMutation(trackID: $0.id, tags: $0.tags, artworkData: artworkData) }
+                mutations.append(contentsOf: siblingMutations)
             }
 
-            try tagWriter.write(tags: normalizedTags, artworkData: artworkData, to: audioURL, format: track.format)
-
-            track.tags = normalizedTags
-            track.relativeArtworkPath = artworkPath
-            track.editedAt = Date()
-            tracks[index] = track
-
-            if draft.applyArtworkToAlbum, let album = album(id: track.albumGroupingKey), let artworkPath {
-                let artURL = rootURL.appendingPathComponent(artworkPath)
-                let normalizedArtwork = try Data(contentsOf: artURL)
-                for albumTrack in album.tracks where albumTrack.id != track.id {
-                    try applyArtworkData(normalizedArtwork, to: albumTrack.id, persist: false)
-                    if let albumIndex = tracks.firstIndex(where: { $0.id == albumTrack.id }) {
-                        tracks[albumIndex].relativeArtworkPath = artworkPath
-                        tracks[albumIndex].editedAt = Date()
-                    }
-                }
-            }
-
-            persistSnapshot()
-            recomputeDuplicateIssues()
+            try commit(mutations: mutations)
             bannerMessage = "タグを保存しました。"
+            return true
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 
-    func applyArtworkData(_ data: Data, to trackID: UUID, persist shouldPersist: Bool = true) throws {
-        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else {
-            throw LibraryError.trackNotFound
-        }
-        var track = tracks[index]
-        let normalizedArtwork = try artworkNormalizer.normalizedJPEGData(from: data)
-        let artworkPath = try saveArtworkData(normalizedArtwork, name: track.id.uuidString)
-        let audioURL = rootURL.appendingPathComponent(track.relativeAudioPath)
-        try backupService.snapshot(for: track, libraryRoot: rootURL, backupDirectory: backupDirectory)
-        try tagWriter.write(tags: track.tags, artworkData: normalizedArtwork, to: audioURL, format: track.format)
-        track.relativeArtworkPath = artworkPath
-        track.editedAt = Date()
-        tracks[index] = track
-        if shouldPersist {
-            persistSnapshot()
-            recomputeDuplicateIssues()
-            bannerMessage = "アートワークを更新しました。"
-        }
-    }
-
-    func restoreLatestBackup(for trackID: UUID) async {
-        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else {
+    @discardableResult
+    func restoreLatestBackup(for trackID: UUID) async -> Bool {
+        guard let track = track(id: trackID) else {
             lastError = LibraryError.trackNotFound.localizedDescription
-            return
+            return false
         }
+
         do {
-            let restoredTrack = try restoreLatestBackupInternal(for: tracks[index])
-            tracks[index] = restoredTrack
-            persistSnapshot()
-            recomputeDuplicateIssues()
-            bannerMessage = "最新バックアップを復元しました。"
+            guard let backupURL = backupService.latestBackup(for: track, backupDirectory: backupDirectory) else {
+                throw LibraryError.backupNotFound
+            }
+
+            let liveURL = rootURL.appendingPathComponent(track.relativeAudioPath)
+            let currentAudioData = try Data(contentsOf: liveURL)
+            let originalArtworkState = captureArtworkState(for: track)
+
+            do {
+                try replaceFile(at: liveURL, with: backupURL)
+                let restoredMetadata = try metadataReader.read(from: liveURL, format: track.format, fallbackTitle: track.fileStem)
+                let restoredArtwork = try restoredMetadata.artworkData.map { try artworkNormalizer.normalizedJPEGData(from: $0) }
+                let restoredTrack = track.updated(
+                    tags: restoredMetadata.tags.normalized(),
+                    artworkPath: restoredArtwork == nil ? nil : artworkRelativePath(for: track.id),
+                    editedAt: Date()
+                )
+
+                try applyArtworkState(restoredArtwork, to: track.id)
+
+                var nextTracks = tracks
+                if let index = nextTracks.firstIndex(where: { $0.id == trackID }) {
+                    nextTracks[index] = restoredTrack
+                }
+                try persistSnapshot(for: nextTracks)
+                tracks = nextTracks
+                recomputeDuplicateIssues()
+                bannerMessage = "最新バックアップを復元しました。"
+                return true
+            } catch {
+                try? currentAudioData.write(to: liveURL, options: .atomic)
+                restoreArtworkStates([originalArtworkState])
+                throw error
+            }
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 
@@ -326,67 +349,260 @@ final class LibraryStore: ObservableObject {
         lastError = nil
     }
 
-    private func saveArtworkData(_ data: Data, name: String) throws -> String {
-        let fileName = "\(name).jpg"
-        let artURL = artworkDirectory.appendingPathComponent(fileName)
-        try data.write(to: artURL, options: .atomic)
-        return "Artwork/\(fileName)"
+    private func createLibraryDirectories() throws {
+        try fileManager.createDirectory(at: rootURL, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: audioDirectory, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: artworkDirectory, withIntermediateDirectories: true)
+        try fileManager.createDirectory(at: backupDirectory, withIntermediateDirectories: true)
     }
 
-    private func restoreLatestBackupInternal(for track: MusicTrack) throws -> MusicTrack {
-        guard let backupURL = backupService.latestBackup(for: track, backupDirectory: backupDirectory) else {
-            throw LibraryError.backupNotFound
+    private func importTrackStage(from sourceURL: URL) throws -> ImportedTrackStage {
+        let accessing = sourceURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessing {
+                sourceURL.stopAccessingSecurityScopedResource()
+            }
         }
-        let liveURL = rootURL.appendingPathComponent(track.relativeAudioPath)
+
+        let fileExtension = sourceURL.pathExtension.lowercased()
+        guard let format = AudioFormat(fileExtension: fileExtension) else {
+            throw LibraryError.unsupportedFormat
+        }
+
+        let newID = UUID()
+        let audioFileName = "\(newID.uuidString).\(format.fileExtension)"
+        let destinationURL = audioDirectory.appendingPathComponent(audioFileName)
+        let fallbackTitle = sourceURL.deletingPathExtension().lastPathComponent
+
+        var createdFiles: [URL] = []
+
+        try fileManager.copyItem(at: sourceURL, to: destinationURL)
+        createdFiles.append(destinationURL)
+
+        do {
+            var metadata = try metadataReader.read(from: destinationURL, format: format, fallbackTitle: fallbackTitle)
+            metadata.tags = metadata.tags.normalized()
+
+            let normalizedArtwork = try metadata.artworkData.map { try artworkNormalizer.normalizedJPEGData(from: $0) }
+            let artworkPath = try normalizedArtwork.map {
+                let relativePath = artworkRelativePath(for: newID)
+                let absoluteURL = rootURL.appendingPathComponent(relativePath)
+                try $0.write(to: absoluteURL, options: Data.WritingOptions.atomic)
+                createdFiles.append(absoluteURL)
+                return relativePath
+            }
+
+            try tagWriter.write(tags: metadata.tags, artworkData: normalizedArtwork, to: destinationURL, format: format)
+
+            let now = Date()
+            let track = MusicTrack(
+                id: newID,
+                originalFileName: sourceURL.lastPathComponent,
+                relativeAudioPath: "Audio/\(audioFileName)",
+                relativeArtworkPath: artworkPath,
+                format: format,
+                tags: metadata.tags,
+                importedAt: now,
+                editedAt: now
+            )
+            return ImportedTrackStage(track: track, createdFileURLs: createdFiles)
+        } catch {
+            cleanupImportedFiles(createdFiles)
+            throw error
+        }
+    }
+
+    private func normalizedArtworkData(for track: MusicTrack, incomingArtworkData: Data?) throws -> Data? {
+        if let incomingArtworkData {
+            return try artworkNormalizer.normalizedJPEGData(from: incomingArtworkData)
+        }
+
+        guard let existingArtworkPath = track.relativeArtworkPath else {
+            return nil
+        }
+
+        let existingURL = rootURL.appendingPathComponent(existingArtworkPath)
+        return try Data(contentsOf: existingURL)
+    }
+
+    private func commit(mutations: [TrackMutation]) throws {
+        let deduplicatedMutations = Dictionary(mutations.map { ($0.trackID, $0) }, uniquingKeysWith: { _, newest in newest })
+            .values
+            .sorted { lhs, rhs in lhs.trackID.uuidString < rhs.trackID.uuidString }
+        guard !deduplicatedMutations.isEmpty else { return }
+
+        var backupURLs: [UUID: URL] = [:]
+        var originalArtworkStates: [ArtworkRollbackState] = []
+
+        for mutation in deduplicatedMutations {
+            guard let track = track(id: mutation.trackID) else {
+                throw LibraryError.trackNotFound
+            }
+            originalArtworkStates.append(captureArtworkState(for: track))
+            if let backupURL = try backupService.snapshot(for: track, libraryRoot: rootURL, backupDirectory: backupDirectory) {
+                backupURLs[track.id] = backupURL
+            }
+        }
+
+        do {
+            try writeAudioFiles(for: deduplicatedMutations)
+            try persistArtworkFiles(for: deduplicatedMutations)
+
+            let nextTracks = applyMutationsToTracks(deduplicatedMutations, base: tracks)
+            try persistSnapshot(for: nextTracks)
+            tracks = nextTracks
+            recomputeDuplicateIssues()
+
+            for mutation in deduplicatedMutations {
+                if let track = track(id: mutation.trackID) {
+                    backupService.trimBackups(for: track, backupDirectory: backupDirectory, keeping: maximumBackupCount)
+                }
+            }
+        } catch {
+            rollbackAudioFiles(from: backupURLs)
+            restoreArtworkStates(originalArtworkStates)
+            throw error
+        }
+    }
+
+    private func writeAudioFiles(for mutations: [TrackMutation]) throws {
+        for mutation in mutations {
+            guard let track = track(id: mutation.trackID) else {
+                throw LibraryError.trackNotFound
+            }
+            let audioURL = rootURL.appendingPathComponent(track.relativeAudioPath)
+            try tagWriter.write(tags: mutation.tags, artworkData: mutation.artworkData, to: audioURL, format: track.format)
+        }
+    }
+
+    private func persistArtworkFiles(for mutations: [TrackMutation]) throws {
+        for mutation in mutations {
+            try applyArtworkState(mutation.artworkData, to: mutation.trackID)
+        }
+    }
+
+    private func applyArtworkState(_ artworkData: Data?, to trackID: UUID) throws {
+        let relativePath = artworkRelativePath(for: trackID)
+        let absoluteURL = rootURL.appendingPathComponent(relativePath)
+        if let artworkData {
+            try artworkData.write(to: absoluteURL, options: .atomic)
+        } else if fileManager.fileExists(atPath: absoluteURL.path) {
+            try fileManager.removeItem(at: absoluteURL)
+        }
+    }
+
+    private func applyMutationsToTracks(_ mutations: [TrackMutation], base: [MusicTrack]) -> [MusicTrack] {
+        var nextTracks = base
+        let timestamp = Date()
+
+        for mutation in mutations {
+            guard let index = nextTracks.firstIndex(where: { $0.id == mutation.trackID }) else { continue }
+            let artworkPath = mutation.artworkData == nil ? nil : artworkRelativePath(for: mutation.trackID)
+            nextTracks[index] = nextTracks[index].updated(tags: mutation.tags, artworkPath: artworkPath, editedAt: timestamp)
+        }
+
+        return nextTracks
+    }
+
+    private func captureArtworkState(for track: MusicTrack) -> ArtworkRollbackState {
+        guard let relativePath = track.relativeArtworkPath else {
+            return ArtworkRollbackState(trackID: track.id, originalRelativePath: nil, originalData: nil)
+        }
+        let url = rootURL.appendingPathComponent(relativePath)
+        let data = try? Data(contentsOf: url)
+        return ArtworkRollbackState(trackID: track.id, originalRelativePath: relativePath, originalData: data)
+    }
+
+    private func rollbackAudioFiles(from backups: [UUID: URL]) {
+        for (trackID, backupURL) in backups {
+            guard let track = track(id: trackID) else { continue }
+            let liveURL = rootURL.appendingPathComponent(track.relativeAudioPath)
+            try? replaceFile(at: liveURL, with: backupURL)
+        }
+    }
+
+    private func restoreArtworkStates(_ states: [ArtworkRollbackState]) {
+        for state in states {
+            let fallbackRelativePath = artworkRelativePath(for: state.trackID)
+            let path = state.originalRelativePath ?? fallbackRelativePath
+            let url = rootURL.appendingPathComponent(path)
+
+            if let originalData = state.originalData {
+                try? originalData.write(to: url, options: .atomic)
+            } else if fileManager.fileExists(atPath: url.path) {
+                try? fileManager.removeItem(at: url)
+            }
+        }
+    }
+
+    private func replaceFile(at liveURL: URL, with replacementURL: URL) throws {
         if fileManager.fileExists(atPath: liveURL.path) {
             try fileManager.removeItem(at: liveURL)
         }
-        try fileManager.copyItem(at: backupURL, to: liveURL)
-        let restoredMetadata = try metadataReader.read(from: liveURL, format: track.format, fallbackTitle: track.fileStem)
-        var restoredTrack = track
-        restoredTrack.tags = restoredMetadata.tags.normalized()
-        if let art = restoredMetadata.artworkData {
-            restoredTrack.relativeArtworkPath = try saveArtworkData(try artworkNormalizer.normalizedJPEGData(from: art), name: track.id.uuidString)
-        } else {
-            restoredTrack.relativeArtworkPath = nil
-        }
-        restoredTrack.editedAt = Date()
-        return restoredTrack
+        try fileManager.copyItem(at: replacementURL, to: liveURL)
     }
 
-    private func loadSnapshot() {
-        guard fileManager.fileExists(atPath: snapshotURL.path),
-              let data = try? Data(contentsOf: snapshotURL),
-              let snapshot = try? JSONDecoder.pretty.decode(LibrarySnapshot.self, from: data)
-        else {
+    private func artworkRelativePath(for trackID: UUID) -> String {
+        "Artwork/\(trackID.uuidString).jpg"
+    }
+
+    private func cleanupImportedFiles(_ urls: [URL]) {
+        let uniqueURLs = Array(Set(urls))
+        for url in uniqueURLs {
+            if fileManager.fileExists(atPath: url.path) {
+                try? fileManager.removeItem(at: url)
+            }
+        }
+    }
+
+    private func loadSnapshot() throws {
+        guard fileManager.fileExists(atPath: snapshotURL.path) else {
             tracks = []
             duplicateIssues = []
             return
         }
-        tracks = snapshot.tracks
-        recomputeDuplicateIssues()
+
+        do {
+            let data = try Data(contentsOf: snapshotURL)
+            let snapshot = try JSONDecoder.pretty.decode(LibrarySnapshot.self, from: data)
+            tracks = snapshot.tracks
+            recomputeDuplicateIssues()
+        } catch {
+            throw LibraryError.persistenceFailed(error.localizedDescription)
+        }
     }
 
-    private func persistSnapshot() {
-        let snapshot = LibrarySnapshot(tracks: tracks)
-        guard let data = try? JSONEncoder.pretty.encode(snapshot) else { return }
-        try? data.write(to: snapshotURL, options: .atomic)
+    private func persistSnapshot(for tracks: [MusicTrack]) throws {
+        do {
+            let snapshot = LibrarySnapshot(tracks: tracks)
+            let data = try JSONEncoder.pretty.encode(snapshot)
+            try data.write(to: snapshotURL, options: .atomic)
+        } catch {
+            throw LibraryError.persistenceFailed(error.localizedDescription)
+        }
     }
 
     private func recomputeDuplicateIssues() {
         let albums = albumSummaries
         var issues: [NearDuplicateIssue] = []
+
         for lhsIndex in albums.indices {
             for rhsIndex in albums.index(after: lhsIndex)..<albums.endIndex {
                 let lhs = albums[lhsIndex]
                 let rhs = albums[rhsIndex]
                 guard lhs.artist.foldedForMatching == rhs.artist.foldedForMatching else { continue }
+
                 let left = lhs.title.foldedForMatching
                 let right = rhs.title.foldedForMatching
-                if left == right { continue }
-                let overlap = commonPrefixLength(left, right)
-                let minimum = min(left.count, right.count)
-                if overlap >= max(5, minimum - 2) {
+                if left == right || left.isEmpty || right.isEmpty { continue }
+
+                let distance = levenshteinDistance(left, right)
+                let longestCount = max(left.count, right.count)
+                let isNearDuplicate = left.contains(right)
+                    || right.contains(left)
+                    || Double(distance) / Double(longestCount) <= 0.25
+
+                if isNearDuplicate {
                     issues.append(
                         NearDuplicateIssue(
                             id: "\(lhs.id)|\(rhs.id)",
@@ -398,15 +614,35 @@ final class LibraryStore: ObservableObject {
                 }
             }
         }
+
         duplicateIssues = issues
     }
 
-    private func commonPrefixLength(_ lhs: String, _ rhs: String) -> Int {
-        zip(lhs, rhs).prefix { $0 == $1 }.count
+    private func levenshteinDistance(_ lhs: String, _ rhs: String) -> Int {
+        let lhsCharacters = Array(lhs)
+        let rhsCharacters = Array(rhs)
+        var distances = Array(0...rhsCharacters.count)
+
+        for (lhsIndex, lhsCharacter) in lhsCharacters.enumerated() {
+            var previous = distances[0]
+            distances[0] = lhsIndex + 1
+
+            for (rhsIndex, rhsCharacter) in rhsCharacters.enumerated() {
+                let current = distances[rhsIndex + 1]
+                if lhsCharacter == rhsCharacter {
+                    distances[rhsIndex + 1] = previous
+                } else {
+                    distances[rhsIndex + 1] = min(previous, distances[rhsIndex], current) + 1
+                }
+                previous = current
+            }
+        }
+
+        return distances[rhsCharacters.count]
     }
 }
 
-struct AudioMetadataReader {
+struct AudioMetadataReader: AudioMetadataReading {
     func read(from url: URL, format: AudioFormat, fallbackTitle: String) throws -> ImportedMetadata {
         switch format {
         case .mp3:
@@ -459,7 +695,7 @@ struct AudioMetadataReader {
     }
 }
 
-struct AudioTagWriter {
+struct AudioTagWriter: AudioTagWriting {
     func write(tags: TrackTagSnapshot, artworkData: Data?, to url: URL, format: AudioFormat) throws {
         switch format {
         case .mp3:
@@ -470,6 +706,76 @@ struct AudioTagWriter {
     }
 
     private func writeMP3(tags: TrackTagSnapshot, artworkData: Data?, to url: URL) throws {
+        let editor = ID3TagEditor()
+        if let existingTag = try editor.read(from: url.path) {
+            update(existingTag: existingTag, with: tags, artworkData: artworkData)
+            try editor.write(tag: existingTag, to: url.path)
+        } else {
+            let tag = buildNewMP3Tag(tags: tags, artworkData: artworkData)
+            try editor.write(tag: tag, to: url.path)
+        }
+    }
+
+    private func update(existingTag: ID3Tag, with tags: TrackTagSnapshot, artworkData: Data?) {
+        setStringFrame(.title, content: tags.title.nonEmpty, in: existingTag)
+        setStringFrame(.artist, content: tags.artist.nonEmpty, in: existingTag)
+        setStringFrame(.album, content: tags.albumTitle.nonEmpty, in: existingTag)
+        setStringFrame(.albumArtist, content: tags.albumArtist.nonEmpty, in: existingTag)
+
+        if let trackNumber = tags.trackNumber {
+            existingTag.frames[.trackPosition] = ID3FramePartOfTotal(part: trackNumber, total: nil)
+        } else {
+            existingTag.frames.removeValue(forKey: .trackPosition)
+        }
+
+        if let discNumber = tags.discNumber {
+            existingTag.frames[.discPosition] = ID3FramePartOfTotal(part: discNumber, total: nil)
+        } else {
+            existingTag.frames.removeValue(forKey: .discPosition)
+        }
+
+        if let year = tags.year {
+            existingTag.frames[.recordingYear] = ID3FrameWithIntegerContent(value: year)
+        } else {
+            existingTag.frames.removeValue(forKey: .recordingYear)
+        }
+
+        if let genre = tags.genre.nonEmpty {
+            existingTag.frames[.genre] = ID3FrameGenre(genre: .other, description: genre)
+        } else {
+            existingTag.frames.removeValue(forKey: .genre)
+        }
+
+        removeFrames(matching: {
+            if case .comment(_) = $0 {
+                return true
+            }
+            return false
+        }, from: existingTag)
+        if let comment = tags.comment.nonEmpty {
+            existingTag.frames[.comment(.eng)] = ID3FrameWithLocalizedContent(
+                language: .eng,
+                contentDescription: "",
+                content: comment
+            )
+        }
+
+        removeFrames(matching: {
+            if case .attachedPicture(_) = $0 {
+                return true
+            }
+            return false
+        }, from: existingTag)
+        if let artworkData {
+            existingTag.frames[.attachedPicture(.frontCover)] = ID3FrameAttachedPicture(
+                picture: artworkData,
+                type: .frontCover,
+                format: .jpeg
+            )
+        }
+    }
+
+    private func buildNewMP3Tag(tags: TrackTagSnapshot, artworkData: Data?) -> ID3Tag {
         var builder = ID32v3TagBuilder()
             .title(frame: ID3FrameWithStringContent(content: tags.title))
             .artist(frame: ID3FrameWithStringContent(content: tags.artist))
@@ -500,9 +806,22 @@ struct AudioTagWriter {
                 frame: ID3FrameAttachedPicture(picture: artworkData, type: .frontCover, format: .jpeg)
             )
         }
+        return builder.build()
+    }
 
-        let tag = builder.build()
-        try ID3TagEditor().write(tag: tag, to: url.path)
+    private func removeFrames(matching predicate: (FrameName) -> Bool, from tag: ID3Tag) {
+        let matchingKeys = tag.frames.keys.filter(predicate)
+        for key in matchingKeys {
+            tag.frames.removeValue(forKey: key)
+        }
+    }
+
+    private func setStringFrame(_ frameName: FrameName, content: String?, in tag: ID3Tag) {
+        if let content {
+            tag.frames[frameName] = ID3FrameWithStringContent(content: content)
+        } else {
+            tag.frames.removeValue(forKey: frameName)
+        }
     }
 
     private func writeM4A(tags: TrackTagSnapshot, artworkData: Data?, to url: URL) throws {
@@ -543,7 +862,7 @@ struct AudioTagWriter {
     }
 }
 
-struct ArtworkNormalizationService {
+struct ArtworkNormalizationService: ArtworkNormalizing {
     func normalizedJPEGData(from data: Data, maxDimension: CGFloat = 1600) throws -> Data {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
               let original = CGImageSourceCreateImageAtIndex(source, 0, nil)
@@ -598,30 +917,32 @@ struct ArtworkNormalizationService {
     }
 }
 
-struct BackupService {
+struct BackupService: BackupServicing {
     private func timestampString() -> String {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         return formatter.string(from: .now)
     }
 
-    func snapshot(for track: MusicTrack, libraryRoot: URL, backupDirectory: URL) throws {
+    @discardableResult
+    func snapshot(for track: MusicTrack, libraryRoot: URL, backupDirectory: URL) throws -> URL? {
         let liveURL = libraryRoot.appendingPathComponent(track.relativeAudioPath)
-        guard FileManager.default.fileExists(atPath: liveURL.path) else { return }
+        guard FileManager.default.fileExists(atPath: liveURL.path) else { return nil }
         let trackBackupDirectory = backupDirectory.appendingPathComponent(track.id.uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: trackBackupDirectory, withIntermediateDirectories: true)
-        let fileName = "\(timestampString()).\(track.format.fileExtension)"
+        let fileName = "\(timestampString())-\(UUID().uuidString).\(track.format.fileExtension)"
         let targetURL = trackBackupDirectory.appendingPathComponent(fileName)
-        if FileManager.default.fileExists(atPath: targetURL.path) {
-            try FileManager.default.removeItem(at: targetURL)
-        }
         try FileManager.default.copyItem(at: liveURL, to: targetURL)
+        return targetURL
     }
 
     func latestBackup(for track: MusicTrack, backupDirectory: URL) -> URL? {
         let trackBackupDirectory = backupDirectory.appendingPathComponent(track.id.uuidString, isDirectory: true)
-        guard let items = try? FileManager.default.contentsOfDirectory(at: trackBackupDirectory, includingPropertiesForKeys: [.contentModificationDateKey], options: [.skipsHiddenFiles])
-        else {
+        guard let items = try? FileManager.default.contentsOfDirectory(
+            at: trackBackupDirectory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else {
             return nil
         }
         return items.sorted { lhs, rhs in
@@ -629,6 +950,27 @@ struct BackupService {
             let rhsDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             return lhsDate > rhsDate
         }.first
+    }
+
+    func trimBackups(for track: MusicTrack, backupDirectory: URL, keeping maxCount: Int) {
+        let trackBackupDirectory = backupDirectory.appendingPathComponent(track.id.uuidString, isDirectory: true)
+        guard let items = try? FileManager.default.contentsOfDirectory(
+            at: trackBackupDirectory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else {
+            return
+        }
+
+        let staleItems = items.sorted { lhs, rhs in
+            let lhsDate = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            let rhsDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return lhsDate > rhsDate
+        }.dropFirst(maxCount)
+
+        for item in staleItems {
+            try? FileManager.default.removeItem(at: item)
+        }
     }
 }
 

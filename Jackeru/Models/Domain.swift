@@ -75,6 +75,14 @@ struct MusicTrack: Codable, Identifiable, Hashable, Sendable {
     var fileStem: String {
         originalFileName.deletingPathExtension
     }
+
+    func updated(tags: TrackTagSnapshot, artworkPath: String?, editedAt: Date) -> MusicTrack {
+        var copy = self
+        copy.tags = tags
+        copy.relativeArtworkPath = artworkPath
+        copy.editedAt = editedAt
+        return copy
+    }
 }
 
 enum AlbumIssue: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
@@ -130,7 +138,9 @@ struct AlbumSummary: Identifiable, Hashable, Sendable {
         let artworkCount = sortedTracks.filter { $0.relativeArtworkPath != nil }.count
         let completionRate = sortedTracks.isEmpty ? 0 : Double(artworkCount) / Double(sortedTracks.count)
         let albumArtists = Set(sortedTracks.map { ($0.tags.albumArtist.nonEmpty ?? "").foldedForMatching }.filter { !$0.isEmpty })
-        let discNumbers = Set(sortedTracks.compactMap(\.tags.discNumber))
+        let discNumbers = sortedTracks.compactMap(\.tags.discNumber)
+        let positiveDiscNumbers = Set(discNumbers.filter { $0 > 0 })
+        let hasMixedDiscPresence = sortedTracks.contains { $0.tags.discNumber == nil } && !discNumbers.isEmpty
         let missingTrackNumbers = sortedTracks.contains { $0.tags.trackNumber == nil }
         var issues: [AlbumIssue] = []
         if artworkCount == 0 {
@@ -141,7 +151,7 @@ struct AlbumSummary: Identifiable, Hashable, Sendable {
         if missingTrackNumbers {
             issues.append(.missingTrackNumbers)
         }
-        if discNumbers.count > 1 && discNumbers.contains(where: { $0 <= 0 }) == false {
+        if hasMixedDiscPresence || discNumbersAreInconsistent(positiveDiscNumbers) {
             issues.append(.inconsistentDiscNumbers)
         }
         if albumArtists.count > 1 {
@@ -158,6 +168,13 @@ struct AlbumSummary: Identifiable, Hashable, Sendable {
             importedAt: sortedTracks.map(\.importedAt).max() ?? .distantPast,
             editedAt: sortedTracks.map(\.editedAt).max() ?? .distantPast
         )
+    }
+
+    private static func discNumbersAreInconsistent(_ discNumbers: Set<Int>) -> Bool {
+        guard let highestDiscNumber = discNumbers.max(), !discNumbers.isEmpty else {
+            return false
+        }
+        return discNumbers != Set(1...highestDiscNumber)
     }
 }
 
@@ -203,4 +220,3 @@ extension String {
             .joined()
     }
 }
-

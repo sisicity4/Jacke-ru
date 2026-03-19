@@ -62,8 +62,10 @@ struct TrackEditorView: View {
                         Section("Safety") {
                             Button("最新バックアップを復元", role: .destructive) {
                                 Task {
-                                    await store.restoreLatestBackup(for: trackID)
-                                    dismiss()
+                                    let didRestore = await store.restoreLatestBackup(for: trackID)
+                                    if didRestore {
+                                        dismiss()
+                                    }
                                 }
                             }
                         }
@@ -83,8 +85,10 @@ struct TrackEditorView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Save") {
                         Task {
-                            await store.saveEdits(trackID: trackID, draft: draft)
-                            dismiss()
+                            let didSave = await store.saveEdits(trackID: trackID, draft: draft)
+                            if didSave {
+                                dismiss()
+                            }
                         }
                     }
                     .fontWeight(.semibold)

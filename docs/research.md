@@ -38,3 +38,6 @@
 ## Design direction references
 - The UI direction is derived from current iOS material usage patterns rather than full-screen glass. `ジャケる` limits material to controls and cards so the jacket art stays primary.
 
+## Competitive positioning
+- 競合比較と差別化の日本語整理は `docs/competitive-analysis-ja.md` を参照。
+- このアプリは再生主体アプリではなく、ローカル音源のタグ整備とコレクション完成体験を主軸に置く。

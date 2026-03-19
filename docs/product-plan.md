@@ -86,7 +86,7 @@ Jacke-ru/
 6. テンプレート共有機能
 
 ## 11. 最小構成のSwiftUIコード例
-実装済みコードは [JackeruApp.swift](/Users/taiga/Documents/GitHub/Jacke-ru/Jackeru/App/JackeruApp.swift) と [RootView.swift](/Users/taiga/Documents/GitHub/Jacke-ru/Jackeru/Views/RootView.swift) を参照。`TabView` を軸に Home / Shelf / Artwork Inbox を切り、`LibraryStore` に import と編集処理を集約しています。
+実装済みコードは [JackeruApp.swift](../Jackeru/App/JackeruApp.swift) と [RootView.swift](../Jackeru/Views/RootView.swift) を参照。`TabView` を軸に Home / Shelf / Artwork Inbox を切り、`LibraryStore` に import と編集処理を集約しています。
 
 ## 12. 将来的な発展余地
 - よく聴いた盤 / 構成する 9 枚・42 枚のテンプレート
@@ -96,4 +96,3 @@ Jacke-ru/
 
 ## 13. App Store向けの短い紹介文
 ローカル音源を整えて、アルバムとして美しく持つための音楽コレクションアプリ。タグ編集、ジャケット整理、棚表示までを静かに心地よく。
-

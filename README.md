@@ -34,8 +34,8 @@ xcodebuild -project Jackeru.xcodeproj -scheme Jackeru -destination 'platform=iOS
 ```
 
 ## Docs
-- [product-plan.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/product-plan.md)
-- [status.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/status.md)
-- [research.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/research.md)
-- [retrospective.md](/Users/taiga/Documents/GitHub/Jacke-ru/docs/retrospective.md)
-
+- [product-plan.md](docs/product-plan.md)
+- [status.md](docs/status.md)
+- [research.md](docs/research.md)
+- [competitive-analysis-ja.md](docs/competitive-analysis-ja.md)
+- [retrospective.md](docs/retrospective.md)
