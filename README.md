@@ -40,4 +40,6 @@ xcodebuild -project Jackeru.xcodeproj -scheme Jackeru -destination 'platform=iOS
 - [research.md](docs/research.md)
 - [competitive-analysis-ja.md](docs/competitive-analysis-ja.md)
 - [playback-wireframes-ja.md](docs/playback-wireframes-ja.md)
+- [ui-improvement-tasks-ja.md](docs/ui-improvement-tasks-ja.md)
+- [iphone-device-test-checklist-ja.md](docs/iphone-device-test-checklist-ja.md)
 - [retrospective.md](docs/retrospective.md)
