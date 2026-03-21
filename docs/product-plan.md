@@ -4,7 +4,7 @@
 `ジャケる` は、ローカル音源を「整える」と「集める」に特化した iPhone アプリです。主語は再生ではなく所有で、配信に乗らない音源や手元の作品にも居場所を作ります。感情的な価値はジャケットとアルバム単位の完成感にあり、UX は「作品を雑に扱わない道具」で統一します。
 
 ## 2. MVPで入れるべき機能
-- Files 経由の `mp3` / `m4a` 取り込み
+- Files 経由の `mp3` / `m4a` / `flac` / `wav` 取り込み
 - 主要タグ編集
 - アートワーク未設定アルバム検出
 - 写真 / Files / クリップボードからのアートワーク設定
@@ -15,26 +15,32 @@
 - バックアップと最新バックアップ復元
 
 ## 3. 後から追加すべき拡張機能
+- Home / Shelf / Artwork Inbox に広げる補助的な再生導線
 - ShazamKit による補助認識
 - 表記ゆれの自動サジェスト強化
 - コレクションテンプレート画像出力
 - 共有用の高品位な静的画像レンダリング
-- `flac` 対応
 - バッチ編集と Undo 履歴の強化
 
 ## 4. 画面一覧
-- Home: 最初にやること、進捗、最近の変化
-- Shelf: アルバム棚、検索、完成度フィルタ
-- Artwork Inbox: ジャケット未設定アルバムの処理キュー
+- Home: 最初にやること、進捗、最近の変化、最近触った作品の補助再生
+- Onboarding: 初回起動時の導入と最初の 3 ステップ案内
+- Shelf: アルバム棚、検索、完成度フィルタ、ジャケット単位の補助再生
+- Artwork Inbox: ジャケット未設定アルバムの処理キューと確認用再生
 - Album Detail: アルバム単位の確認と一括適用
-- Track Editor: 1 曲単位のタグ編集とバックアップ復元
+- Track Editor: 1 曲単位のタグ編集、試聴、バックアップ復元
+- Mini Player: どの画面にもぶら下がる再生状態表示
+- Now Playing Sheet: 再生中トラックの一時的な詳細操作とループ切り替え
 
 ## 5. 画面遷移
 - Home -> Import
 - Home -> Album Detail
+- Onboarding -> Home / Import
 - Shelf -> Album Detail
 - Artwork Inbox -> Album Detail
 - Album Detail -> Track Editor
+- Album Detail -> Album Playback
+- Any Screen -> Mini Player -> Now Playing Sheet
 - Track Editor -> Save / Restore Backup
 
 ## 6. データモデル設計
@@ -83,7 +89,8 @@ Jacke-ru/
 3. アートワーク正規化と一括適用
 4. 棚表示と未設定アートワーク検出
 5. 表記ゆれ候補とバックアップ復元
-6. テンプレート共有機能
+6. ローカル再生の補助導線拡張
+7. テンプレート共有機能
 
 ## 11. 最小構成のSwiftUIコード例
 実装済みコードは [JackeruApp.swift](../Jackeru/App/JackeruApp.swift) と [RootView.swift](../Jackeru/Views/RootView.swift) を参照。`TabView` を軸に Home / Shelf / Artwork Inbox を切り、`LibraryStore` に import と編集処理を集約しています。
@@ -92,7 +99,7 @@ Jacke-ru/
 - よく聴いた盤 / 構成する 9 枚・42 枚のテンプレート
 - SNS 用の静かな画像シェア
 - リスニングログとの軽い連携
-- `flac` / `wav` のメタデータ対応
+- 編集後確認に強いローカル再生機能
 
 ## 13. App Store向けの短い紹介文
 ローカル音源を整えて、アルバムとして美しく持つための音楽コレクションアプリ。タグ編集、ジャケット整理、棚表示までを静かに心地よく。

@@ -20,6 +20,8 @@
 ## Documentation Rules
 - Keep `AGENTS.md` concise; use it as an index and operating guide, not a long-form research dump.
 - Put competitor research and product positioning updates in `docs/competitive-analysis-ja.md`.
+- Put playback-first UX decisions and wireframes in `docs/playback-wireframes-ja.md`.
+- Put prioritized UI cleanup and wiring tasks in `docs/ui-improvement-tasks-ja.md`.
 - Update `docs/status.md` and `docs/retrospective.md` when scope or implementation tradeoffs change.
 
 ## Docs Map
@@ -28,4 +30,6 @@
 - `docs/status.md`: implemented and deferred scope.
 - `docs/research.md`: external references and compatibility notes.
 - `docs/competitive-analysis-ja.md`: 競合比較、差別化ポイント、日本語のポジショニング整理。
+- `docs/playback-wireframes-ja.md`: 再生機能を補助機能として足すときの画面設計と UX ルール。
+- `docs/ui-improvement-tasks-ja.md`: 画面ごとの改善タスク、優先順位、実装メモ。
 - `docs/retrospective.md`: tradeoffs and next iterations.
