@@ -3,6 +3,8 @@ import Foundation
 enum AudioFormat: String, Codable, CaseIterable, Sendable {
     case mp3
     case m4a
+    case flac
+    case wav
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
@@ -10,6 +12,10 @@ enum AudioFormat: String, Codable, CaseIterable, Sendable {
             self = .mp3
         case "m4a", "mp4":
             self = .m4a
+        case "flac":
+            self = .flac
+        case "wav", "wave":
+            self = .wav
         default:
             return nil
         }

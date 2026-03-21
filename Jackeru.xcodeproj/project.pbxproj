@@ -16,11 +16,15 @@
 		7CF93AE8B77122C4FE3BC70B /* JackeruTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3456A0C31AA4CCFA8B729EFC /* JackeruTests.swift */; };
 		7D614CAA10D5128131D5A70D /* TrackEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */; };
 		7ECE5411C60443BA8D52432D /* SwiftTaggerMP4 in Frameworks */ = {isa = PBXBuildFile; productRef = 8BF3613B82AD3C7231B1F73C /* SwiftTaggerMP4 */; };
+		821B3E3F6249FDA6A8C18393 /* PlaybackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12210D88878878D0ED5C4302 /* PlaybackService.swift */; };
 		89933E3375B36F7FBEEDBDD5 /* LibraryServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732A93CF9D060F0F4098A11C /* LibraryServices.swift */; };
 		915C97ED2089F76D7D9C4CF9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A43CB15A322F3757D442F9 /* RootView.swift */; };
+		9E0C80365E6911BCE19A2D65 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1936C7DB47300A249B65D397 /* OnboardingView.swift */; };
 		AE2CE8AD63956238DD49897B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */; };
+		BECEEDECF22D3ABE7DFFEC4E /* PlaybackViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65D27A894C972CB7D4192CC7 /* PlaybackViews.swift */; };
 		C7312FAC1D141B7853B72D90 /* ArtworkInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */; };
 		D028023718C757D401984B6B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */; };
+		DBE4CA84F632367FF5427679 /* SFBAudioEngine in Frameworks */ = {isa = PBXBuildFile; productRef = B07555980462E44F12A75B17 /* SFBAudioEngine */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -34,12 +38,15 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		12210D88878878D0ED5C4302 /* PlaybackService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackService.swift; sourceTree = "<group>"; };
 		15A43CB15A322F3757D442F9 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		1936C7DB47300A249B65D397 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		23AF0F2B4D0C44E32AF043B7 /* JackeruApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackeruApp.swift; sourceTree = "<group>"; };
 		3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryShelfView.swift; sourceTree = "<group>"; };
 		3456A0C31AA4CCFA8B729EFC /* JackeruTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackeruTests.swift; sourceTree = "<group>"; };
 		3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackEditorView.swift; sourceTree = "<group>"; };
+		65D27A894C972CB7D4192CC7 /* PlaybackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackViews.swift; sourceTree = "<group>"; };
 		732A93CF9D060F0F4098A11C /* LibraryServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryServices.swift; sourceTree = "<group>"; };
 		86EABD0396DA3B1CA9783E40 /* JackeruTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = JackeruTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		89623E3C75D0E0D0479F8095 /* AlbumDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlbumDetailView.swift; sourceTree = "<group>"; };
@@ -57,6 +64,7 @@
 			files = (
 				633520EFD8C6941FD1A9B500 /* ID3TagEditor in Frameworks */,
 				7ECE5411C60443BA8D52432D /* SwiftTaggerMP4 in Frameworks */,
+				DBE4CA84F632367FF5427679 /* SFBAudioEngine in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -70,6 +78,8 @@
 				93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */,
 				E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */,
 				3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */,
+				1936C7DB47300A249B65D397 /* OnboardingView.swift */,
+				65D27A894C972CB7D4192CC7 /* PlaybackViews.swift */,
 				15A43CB15A322F3757D442F9 /* RootView.swift */,
 				D5C738CD7B7646FDEC62436D /* SharedViews.swift */,
 				5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */,
@@ -143,6 +153,7 @@
 			isa = PBXGroup;
 			children = (
 				732A93CF9D060F0F4098A11C /* LibraryServices.swift */,
+				12210D88878878D0ED5C4302 /* PlaybackService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -166,6 +177,7 @@
 			packageProductDependencies = (
 				A2179E0FCD756C25E78AA2E7 /* ID3TagEditor */,
 				8BF3613B82AD3C7231B1F73C /* SwiftTaggerMP4 */,
+				B07555980462E44F12A75B17 /* SFBAudioEngine */,
 			);
 			productName = Jackeru;
 			productReference = C6A34B1D8B8221D3EDD12356 /* Jackeru.app */;
@@ -218,6 +230,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A0E8A136EC943E447912AD96 /* XCRemoteSwiftPackageReference "ID3TagEditor" */,
+				384A1EB0C42A837A3F685835 /* XCRemoteSwiftPackageReference "SFBAudioEngine" */,
 				5034D00DB766985FC50029F8 /* XCRemoteSwiftPackageReference "SwiftTaggerMP4" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -254,6 +267,9 @@
 				3CBA154D61C1035A8CB8341D /* JackeruApp.swift in Sources */,
 				89933E3375B36F7FBEEDBDD5 /* LibraryServices.swift in Sources */,
 				04F025C5E97BB9D455A3B98E /* LibraryShelfView.swift in Sources */,
+				9E0C80365E6911BCE19A2D65 /* OnboardingView.swift in Sources */,
+				821B3E3F6249FDA6A8C18393 /* PlaybackService.swift in Sources */,
+				BECEEDECF22D3ABE7DFFEC4E /* PlaybackViews.swift in Sources */,
 				915C97ED2089F76D7D9C4CF9 /* RootView.swift in Sources */,
 				50B88BF4235110DDF7A2CDD0 /* SharedViews.swift in Sources */,
 				7D614CAA10D5128131D5A70D /* TrackEditorView.swift in Sources */,
@@ -519,6 +535,14 @@
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		384A1EB0C42A837A3F685835 /* XCRemoteSwiftPackageReference "SFBAudioEngine" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sbooth/SFBAudioEngine";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.12.1;
+			};
+		};
 		5034D00DB766985FC50029F8 /* XCRemoteSwiftPackageReference "SwiftTaggerMP4" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/NCrusher74/SwiftTaggerMP4.git";
@@ -547,6 +571,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A0E8A136EC943E447912AD96 /* XCRemoteSwiftPackageReference "ID3TagEditor" */;
 			productName = ID3TagEditor;
+		};
+		B07555980462E44F12A75B17 /* SFBAudioEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 384A1EB0C42A837A3F685835 /* XCRemoteSwiftPackageReference "SFBAudioEngine" */;
+			productName = SFBAudioEngine;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

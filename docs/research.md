@@ -14,6 +14,9 @@
 - SwiftTaggerMP4
   - Link: https://github.com/NCrusher74/SwiftTaggerMP4
   - Notes: `m4a` を含む MP4 audio metadata の読み書きが可能。`title`, `album`, `artist`, `albumArtist`, `customGenre`, `comment`, `trackNumber`, `discNumber`, `recordingDate`, `coverArt` を扱える。
+- SFBAudioEngine
+  - Link: https://github.com/sbooth/SFBAudioEngine
+  - Notes: README と公開ヘッダで properties / metadata の読書き、および `FLAC` と `WAVE` のサポートが明示されている。`ジャケる` では `flac` / `wav` の metadata 読書きに使用する。
 
 ## Compatibility decisions
 - Artwork normalization target:

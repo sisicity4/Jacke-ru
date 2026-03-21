@@ -8,6 +8,7 @@ import UIKit
 import UniformTypeIdentifiers
 
 import ID3TagEditor
+import SFBAudioEngine
 import SwiftConvenienceExtensions
 import SwiftTaggerMP4
 
@@ -70,7 +71,10 @@ protocol BackupServicing {
 struct AudioImportService {
     static let supportedTypes: [UTType] = [
         UTType(filenameExtension: "mp3"),
-        UTType(filenameExtension: "m4a")
+        UTType(filenameExtension: "m4a"),
+        UTType(filenameExtension: "flac"),
+        UTType(filenameExtension: "wav"),
+        UTType(filenameExtension: "wave")
     ].compactMap { $0 }
 }
 
@@ -649,6 +653,8 @@ struct AudioMetadataReader: AudioMetadataReading {
             return try readMP3(from: url, fallbackTitle: fallbackTitle)
         case .m4a:
             return try readM4A(from: url, fallbackTitle: fallbackTitle)
+        case .flac, .wav:
+            return try readTaggedAudio(from: url, fallbackTitle: fallbackTitle)
         }
     }
 
@@ -693,6 +699,29 @@ struct AudioMetadataReader: AudioMetadataReading {
         )
         return ImportedMetadata(tags: tags, artworkData: artworkData)
     }
+
+    private func readTaggedAudio(from url: URL, fallbackTitle: String) throws -> ImportedMetadata {
+        let audioFile = try AudioFile(readingPropertiesAndMetadataFrom: url)
+        let metadata = audioFile.metadata
+        let artworkData = metadata.attachedPictures
+            .first(where: { $0.type == .frontCover })?.imageData ?? metadata.attachedPictures.first?.imageData
+        let tags = TrackTagSnapshot(
+            title: metadata.title ?? fallbackTitle,
+            artist: metadata.artist ?? "",
+            albumTitle: metadata.albumTitle ?? "",
+            albumArtist: metadata.albumArtist ?? "",
+            trackNumber: metadata.trackNumber,
+            discNumber: metadata.discNumber,
+            year: metadata.releaseDate.flatMap(extractYear(from:)),
+            genre: metadata.genre ?? "",
+            comment: metadata.comment ?? ""
+        )
+        return ImportedMetadata(tags: tags, artworkData: artworkData)
+    }
+
+    private func extractYear(from releaseDate: String) -> Int? {
+        Int(releaseDate.prefix(4))
+    }
 }
 
 struct AudioTagWriter: AudioTagWriting {
@@ -702,6 +731,8 @@ struct AudioTagWriter: AudioTagWriting {
             try writeMP3(tags: tags, artworkData: artworkData, to: url)
         case .m4a:
             try writeM4A(tags: tags, artworkData: artworkData, to: url)
+        case .flac, .wav:
+            try writeTaggedAudio(tags: tags, artworkData: artworkData, to: url)
         }
     }
 
@@ -859,6 +890,29 @@ struct AudioTagWriter: AudioTagWriting {
         let temporaryOutput = url.deletingLastPathComponent().appendingPathComponent(UUID().uuidString + ".m4a")
         try file.write(tag: tag, to: temporaryOutput)
         _ = try FileManager.default.replaceItemAt(url, withItemAt: temporaryOutput)
+    }
+
+    private func writeTaggedAudio(tags: TrackTagSnapshot, artworkData: Data?, to url: URL) throws {
+        let audioFile = try AudioFile(readingPropertiesAndMetadataFrom: url)
+        let metadata = audioFile.metadata
+
+        metadata.title = tags.title.nonEmpty
+        metadata.artist = tags.artist.nonEmpty
+        metadata.albumTitle = tags.albumTitle.nonEmpty
+        metadata.albumArtist = tags.albumArtist.nonEmpty
+        metadata.genre = tags.genre.nonEmpty
+        metadata.comment = tags.comment.nonEmpty
+        metadata.trackNumber = tags.trackNumber
+        metadata.discNumber = tags.discNumber
+        metadata.releaseDate = tags.year.map(String.init)
+
+        metadata.removeAllAttachedPictures()
+        if let artworkData {
+            metadata.attachPicture(AttachedPicture(imageData: artworkData, type: .frontCover))
+        }
+
+        audioFile.metadata = metadata
+        try audioFile.writeMetadata()
     }
 }
 

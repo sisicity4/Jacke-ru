@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TrackEditorView: View {
     @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var playback: PlaybackStore
     @Environment(\.dismiss) private var dismiss
 
     let trackID: UUID
@@ -19,6 +20,10 @@ struct TrackEditorView: View {
         NavigationStack {
             Form {
                 if let track {
+                    Section("Preview") {
+                        previewControls(for: track)
+                    }
+
                     Section("Artwork") {
                         artworkPreview(for: track)
                         Toggle("同じアルバムにも適用", isOn: $draft.applyArtworkToAlbum)
@@ -144,5 +149,68 @@ struct TrackEditorView: View {
                 artworkURL: track.relativeArtworkPath.map { store.rootURL.appendingPathComponent($0) }
             )
         }
+    }
+
+    @ViewBuilder
+    private func previewControls(for track: MusicTrack) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                Button {
+                    if playback.isCurrent(trackID: track.id) {
+                        playback.togglePlayback()
+                    } else {
+                        playback.play(track: track, libraryRoot: store.rootURL)
+                    }
+                } label: {
+                    Label(
+                        playback.isCurrent(trackID: track.id) && playback.isPlaying ? "一時停止" : "試聴する",
+                        systemImage: playback.isCurrent(trackID: track.id) && playback.isPlaying ? "pause.fill" : "play.fill"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                    .background(Color.white.opacity(0.12), in: Capsule())
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+            }
+
+            Slider(
+                value: Binding(
+                    get: { playback.isCurrent(trackID: track.id) ? playback.currentTime : 0 },
+                    set: { playback.seek(to: $0) }
+                ),
+                in: 0...max(playback.isCurrent(trackID: track.id) ? playback.duration : 1, 1)
+            )
+            .tint(.white)
+            .disabled(!playback.isCurrent(trackID: track.id))
+
+            HStack {
+                Text(playback.isCurrent(trackID: track.id) ? playback.currentTime.clockString : "0:00")
+                Spacer()
+                Text(playback.isCurrent(trackID: track.id) ? playback.duration.clockString : "0:00")
+            }
+            .font(.caption)
+            .foregroundStyle(.white.opacity(0.62))
+
+            Text(playback.isCurrent(trackID: track.id) ? previewCaption(for: track) : "試聴を始めると、この場で再生位置を確認できます。")
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.62))
+        }
+        .listRowBackground(Color.clear)
+        .padding(.vertical, 4)
+    }
+
+    private func previewCaption(for track: MusicTrack) -> String {
+        guard playback.isCurrent(trackID: track.id) else {
+            return "試聴を始めると、この場で再生位置を確認できます。"
+        }
+        if playback.repeatMode == .one {
+            return "編集しながら頭出しで確認できます。1曲ループ中です。"
+        }
+        if playback.repeatMode == .all {
+            return "編集しながら頭出しで確認できます。アルバムループ中です。"
+        }
+        return "編集しながら頭出しで確認できます。"
     }
 }

@@ -216,6 +216,52 @@ final class JackeruTests: XCTestCase {
         XCTAssertEqual(items.count, 10)
     }
 
+    func testAudioFormatSupportsFlacAndWaveExtensions() {
+        XCTAssertEqual(AudioFormat(fileExtension: "flac"), .flac)
+        XCTAssertEqual(AudioFormat(fileExtension: "wav"), .wav)
+        XCTAssertEqual(AudioFormat(fileExtension: "wave"), .wav)
+    }
+
+    func testImportAudioAcceptsFlacAndWavWithStubServices() async {
+        let rootURL = makeTemporaryDirectory()
+        let flacSource = makeSourceAudio(named: "album.flac")
+        let wavSource = makeSourceAudio(named: "take.wav")
+
+        let store = LibraryStore(
+            rootURL: rootURL,
+            metadataReader: StubMetadataReader { _, format, fallbackTitle in
+                ImportedMetadata(
+                    tags: TrackTagSnapshot(
+                        title: fallbackTitle,
+                        artist: "Artist",
+                        albumTitle: format == .flac ? "Lossless" : "Session",
+                        albumArtist: "Artist",
+                        trackNumber: 1,
+                        discNumber: 1,
+                        year: 2024,
+                        genre: "Indie",
+                        comment: ""
+                    ),
+                    artworkData: nil
+                )
+            },
+            tagWriter: RecordingTagWriter(),
+            artworkNormalizer: IdentityArtworkNormalizer()
+        )
+
+        let didImport = await store.importAudio(from: [flacSource, wavSource])
+
+        XCTAssertTrue(didImport)
+        XCTAssertEqual(store.tracks.count, 2)
+        XCTAssertEqual(Set(store.tracks.map(\.format)), Set([.flac, .wav]))
+    }
+
+    func testPlaybackRepeatModeCyclesInExpectedOrder() {
+        XCTAssertEqual(PlaybackRepeatMode.off.next(), .all)
+        XCTAssertEqual(PlaybackRepeatMode.all.next(), .one)
+        XCTAssertEqual(PlaybackRepeatMode.one.next(), .off)
+    }
+
     private func makeTrack(title: String, track: Int, disc: Int) -> MusicTrack {
         MusicTrack(
             id: UUID(),

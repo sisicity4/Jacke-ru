@@ -3,6 +3,7 @@ import SwiftUI
 
 struct AlbumDetailView: View {
     @EnvironmentObject private var store: LibraryStore
+    @EnvironmentObject private var playback: PlaybackStore
     let albumID: String
 
     @State private var selectedTrack: MusicTrack?
@@ -108,6 +109,7 @@ struct AlbumDetailView: View {
                     artworkURL: album.artworkPath.map { store.rootURL.appendingPathComponent($0) }
                 )
                 CompletionBar(rate: album.completionRate, label: "Artwork coverage")
+                playbackRow(for: album)
                 FlowLayout(items: album.issues.map(\.rawValue)) { item in
                     IssueBadge(text: item)
                 }
@@ -132,29 +134,46 @@ struct AlbumDetailView: View {
 
     private func trackRow(_ track: MusicTrack, isLast: Bool) -> some View {
         VStack(spacing: 0) {
-            Button {
-                selectedTrack = track
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(track.tags.title)
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                        Text("Disc \(track.tags.discNumber ?? 1) • Track \(track.tags.trackNumber ?? 0)")
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
+            HStack(spacing: 12) {
+                Button {
+                    selectedTrack = track
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(track.tags.title)
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                            Text("Disc \(track.tags.discNumber ?? 1) • Track \(track.tags.trackNumber ?? 0)")
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                        Spacer()
+                        if track.relativeArtworkPath != nil {
+                            Image(systemName: "photo.fill")
+                                .foregroundStyle(.white.opacity(0.7))
+                        }
+                        if playback.isCurrent(trackID: track.id) {
+                            Image(systemName: playback.isPlaying ? "speaker.wave.2.fill" : "pause.circle.fill")
+                                .foregroundStyle(.white.opacity(0.82))
+                        }
+                        Image(systemName: "chevron.right")
+                            .foregroundStyle(.white.opacity(0.4))
                     }
-                    Spacer()
-                    if track.relativeArtworkPath != nil {
-                        Image(systemName: "photo.fill")
-                            .foregroundStyle(.white.opacity(0.7))
-                    }
-                    Image(systemName: "chevron.right")
-                        .foregroundStyle(.white.opacity(0.4))
+                    .padding(.vertical, 8)
                 }
-                .padding(.vertical, 8)
+                .buttonStyle(.plain)
+
+                Button {
+                    play(track)
+                } label: {
+                    Image(systemName: playback.isCurrent(trackID: track.id) && playback.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 38, height: 38)
+                        .background(Color.white.opacity(0.1), in: Circle())
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
             }
-            .buttonStyle(.plain)
 
             if !isLast {
                 Divider().background(Color.white.opacity(0.08))
@@ -172,8 +191,67 @@ struct AlbumDetailView: View {
         }
     }
 
+    private func playbackRow(for album: AlbumSummary) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    toggleAlbumPlayback(album)
+                } label: {
+                    Label(
+                        playback.isQueued(albumID: album.id) && playback.isPlaying ? "一時停止" : "再生",
+                        systemImage: playback.isQueued(albumID: album.id) && playback.isPlaying ? "pause.fill" : "play.fill"
+                    )
+                    .font(.subheadline.weight(.semibold))
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Color.white, in: Capsule())
+                    .foregroundStyle(.black)
+                }
+                .buttonStyle(.plain)
+
+                Button {
+                    if let firstTrack = album.tracks.first {
+                        playback.play(album: album, startingAt: firstTrack, libraryRoot: store.rootURL)
+                    }
+                } label: {
+                    Label("先頭から", systemImage: "backward.end.fill")
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(Color.white.opacity(0.1), in: Capsule())
+                        .foregroundStyle(.white)
+                }
+                .buttonStyle(.plain)
+            }
+
+            if playback.isQueued(albumID: album.id), let currentItem = playback.currentItem {
+                Text("再生中: \(currentItem.title)")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+        }
+    }
+
     private func applyArtworkToAlbum(_ data: Data) async {
         guard let album else { return }
         await store.applyArtworkToAlbum(data, albumID: album.id)
+    }
+
+    private func toggleAlbumPlayback(_ album: AlbumSummary) {
+        guard let firstTrack = album.tracks.first else { return }
+        if playback.isQueued(albumID: album.id) {
+            playback.togglePlayback()
+        } else {
+            playback.play(album: album, startingAt: firstTrack, libraryRoot: store.rootURL)
+        }
+    }
+
+    private func play(_ track: MusicTrack) {
+        guard let album else { return }
+        if playback.isCurrent(trackID: track.id) {
+            playback.togglePlayback()
+        } else {
+            playback.play(album: album, startingAt: track, libraryRoot: store.rootURL)
+        }
     }
 }

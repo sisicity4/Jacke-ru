@@ -102,6 +102,56 @@ struct MetricCard: View {
     }
 }
 
+struct QuickStartStepCard: View {
+    let symbol: String
+    let title: String
+    let caption: String
+
+    var body: some View {
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 12) {
+                Image(systemName: symbol)
+                    .font(.headline)
+                    .foregroundStyle(.white.opacity(0.85))
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(.white)
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+struct QuickStartRow: View {
+    let index: String
+    let title: String
+    let caption: String
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(index)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.white.opacity(0.82))
+                .frame(width: 26, height: 26)
+                .background(Color.white.opacity(0.08), in: Circle())
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(caption)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.6))
+            }
+
+            Spacer()
+        }
+    }
+}
+
 struct IssueBadge: View {
     let text: String
 

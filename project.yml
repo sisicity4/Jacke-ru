@@ -10,6 +10,9 @@ packages:
   SwiftTaggerMP4:
     url: https://github.com/NCrusher74/SwiftTaggerMP4.git
     from: 1.8.3
+  SFBAudioEngine:
+    url: https://github.com/sbooth/SFBAudioEngine
+    from: 0.12.1
 settings:
   base:
     SWIFT_VERSION: 6.0
@@ -39,6 +42,7 @@ targets:
     dependencies:
       - package: ID3TagEditor
       - package: SwiftTaggerMP4
+      - package: SFBAudioEngine
   JackeruTests:
     type: bundle.unit-test
     platform: iOS
