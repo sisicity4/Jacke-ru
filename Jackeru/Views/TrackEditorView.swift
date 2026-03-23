@@ -20,11 +20,11 @@ struct TrackEditorView: View {
         NavigationStack {
             Form {
                 if let track {
-                    Section("Preview") {
+                    Section("試聴") {
                         previewControls(for: track)
                     }
 
-                    Section("Artwork") {
+                    Section("アートワーク") {
                         artworkPreview(for: track)
                         Toggle("同じアルバムにも適用", isOn: $draft.applyArtworkToAlbum)
 
@@ -47,7 +47,7 @@ struct TrackEditorView: View {
                         }
                     }
 
-                    Section("Tags") {
+                    Section("タグ") {
                         TextField("曲名", text: $draft.tags.title)
                         TextField("アーティスト", text: $draft.tags.artist)
                         TextField("アルバム名", text: $draft.tags.albumTitle)
@@ -64,7 +64,7 @@ struct TrackEditorView: View {
                     }
 
                     if store.hasBackup(for: track) {
-                        Section("Safety") {
+                        Section("バックアップ") {
                             Button("最新バックアップを復元", role: .destructive) {
                                 Task {
                                     let didRestore = await store.restoreLatestBackup(for: trackID)
@@ -79,16 +79,16 @@ struct TrackEditorView: View {
             }
             .scrollContentBackground(.hidden)
             .background(StudioBackground())
-            .navigationTitle("Edit Track")
+            .navigationTitle("曲を編集")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("Close") {
+                    Button("閉じる") {
                         dismiss()
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Save") {
+                    Button("保存") {
                         Task {
                             let didSave = await store.saveEdits(trackID: trackID, draft: draft)
                             if didSave {

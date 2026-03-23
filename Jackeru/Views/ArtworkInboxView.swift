@@ -9,9 +9,14 @@ struct ArtworkInboxView: View {
             VStack(alignment: .leading, spacing: 14) {
                 if store.incompleteAlbums.isEmpty {
                     GlassPanel {
-                        Text("未設定アートワークのアルバムはありません。")
-                            .font(.headline)
-                            .foregroundStyle(.white)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(store.tracks.isEmpty ? "まだ音源がありません。" : "未設定アートワークのアルバムはありません。")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                            Text(store.tracks.isEmpty ? "Home から Files を追加すると、ここに未完成アルバムが並びます。" : "いま見えているアルバムは、ひとまずアートワーク整理が済んでいます。")
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.65))
+                        }
                     }
                 } else {
                     ForEach(store.incompleteAlbums, id: \.id) { album in
@@ -75,7 +80,7 @@ struct ArtworkInboxView: View {
             }
             .padding(20)
         }
-        .navigationTitle("Artwork Inbox")
+        .navigationTitle("アートワーク")
     }
 
     private func togglePlayback(for album: AlbumSummary) {

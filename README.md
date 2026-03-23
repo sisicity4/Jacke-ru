@@ -12,6 +12,7 @@
 - 同一アルバムへのアートワーク一括適用
 - アートワーク未設定アルバムの一覧化と完成率表示
 - 最近追加 / 最近編集 / 完成 / 未完成 のコレクション表示
+- `最近追加した盤` / `完成した盤` のテンプレート共有
 - 保存前バックアップと最新バックアップの復元
 
 ## Tooling
@@ -41,5 +42,6 @@ xcodebuild -project Jackeru.xcodeproj -scheme Jackeru -destination 'platform=iOS
 - [competitive-analysis-ja.md](docs/competitive-analysis-ja.md)
 - [playback-wireframes-ja.md](docs/playback-wireframes-ja.md)
 - [ui-improvement-tasks-ja.md](docs/ui-improvement-tasks-ja.md)
+- [unimplemented-tasks-ja.md](docs/unimplemented-tasks-ja.md)
 - [iphone-device-test-checklist-ja.md](docs/iphone-device-test-checklist-ja.md)
 - [retrospective.md](docs/retrospective.md)

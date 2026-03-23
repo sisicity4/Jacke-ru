@@ -16,7 +16,7 @@ struct AlbumDetailView: View {
 
     var body: some View {
         content
-            .navigationTitle(album?.title ?? "Album")
+            .navigationTitle(album?.title ?? "作品")
             .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $selectedTrack) { track in
                 TrackEditorView(trackID: track.id)
@@ -68,7 +68,7 @@ struct AlbumDetailView: View {
                 .padding(20)
             }
         } else {
-            Text("Album not found")
+            Text("アルバムが見つかりません。")
                 .foregroundStyle(.white)
         }
     }
@@ -108,9 +108,9 @@ struct AlbumDetailView: View {
                     subtitle: album.artist,
                     artworkURL: album.artworkPath.map { store.rootURL.appendingPathComponent($0) }
                 )
-                CompletionBar(rate: album.completionRate, label: "Artwork coverage")
+                CompletionBar(rate: album.completionRate, label: "アートワーク完成度")
                 playbackRow(for: album)
-                FlowLayout(items: album.issues.map(\.rawValue)) { item in
+                FlowLayout(items: album.issues.map(\.label)) { item in
                     IssueBadge(text: item)
                 }
                 actionRow(for: album)
@@ -121,7 +121,7 @@ struct AlbumDetailView: View {
     private func trackList(_ album: AlbumSummary) -> some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Tracks")
+                Text("曲")
                     .font(.system(.title3, design: .serif, weight: .semibold))
                     .foregroundStyle(.white)
 
@@ -183,11 +183,15 @@ struct AlbumDetailView: View {
 
     @ViewBuilder
     private func actionRow(for album: AlbumSummary) -> some View {
-        HStack {
+        VStack(alignment: .leading, spacing: 6) {
             Text(album.missingArtworkCount == 0 ? "このアルバムは完成しています。" : "あと \(album.missingArtworkCount) 曲で完成。")
                 .font(.subheadline)
                 .foregroundStyle(.white.opacity(0.74))
-            Spacer()
+            if album.missingArtworkCount > 0 {
+                Text("右上の画像ボタンから、写真・Files・クリップボードでまとめて整えられます。")
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.58))
+            }
         }
     }
 
@@ -225,9 +229,13 @@ struct AlbumDetailView: View {
             }
 
             if playback.isQueued(albumID: album.id), let currentItem = playback.currentItem {
-                Text("再生中: \(currentItem.title)")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.62))
+                HStack {
+                    Text("再生中: \(currentItem.title)")
+                    Spacer()
+                    Text("ループ: \(playback.repeatMode.shortLabel)")
+                }
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.62))
             }
         }
     }

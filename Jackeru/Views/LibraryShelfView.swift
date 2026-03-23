@@ -10,6 +10,10 @@ struct LibraryShelfView: View {
         GridItem(.adaptive(minimum: 155), spacing: 18)
     ]
 
+    private var albums: [AlbumSummary] {
+        store.filteredAlbums(query: query, filter: filter)
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
@@ -20,48 +24,73 @@ struct LibraryShelfView: View {
                 }
                 .pickerStyle(.segmented)
 
-                LazyVGrid(columns: columns, spacing: 18) {
-                    ForEach(store.filteredAlbums(query: query, filter: filter), id: \.id) { album in
-                        ZStack(alignment: .bottomTrailing) {
-                            NavigationLink {
-                                AlbumDetailView(albumID: album.id)
-                            } label: {
-                                ArtworkTile(
-                                    title: album.title,
-                                    subtitle: album.artist,
-                                    artworkURL: album.artworkPath.map { store.rootURL.appendingPathComponent($0) }
-                                )
-                                .overlay(alignment: .topLeading) {
-                                    if playback.isQueued(albumID: album.id) {
-                                        Image(systemName: playback.isPlaying(albumID: album.id) ? "speaker.wave.2.fill" : "pause.circle.fill")
-                                            .font(.caption.weight(.semibold))
-                                            .padding(8)
-                                            .background(.thinMaterial, in: Circle())
-                                            .padding(10)
-                                            .foregroundStyle(.white)
+                if albums.isEmpty {
+                    GlassPanel {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(store.albumSummaries.isEmpty ? "まだ棚に作品がありません。" : "条件に合う作品が見つかりません。")
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                            Text(store.albumSummaries.isEmpty ? "Home から音源を取り込むと、ここにアルバムが並びます。" : "検索語かフィルタを変えると、別の作品が見つかるかもしれません。")
+                                .font(.subheadline)
+                                .foregroundStyle(.white.opacity(0.65))
+                            if !store.albumSummaries.isEmpty {
+                                Button("検索条件をリセット") {
+                                    query = ""
+                                    filter = .all
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 10)
+                                .background(Color.white.opacity(0.12), in: Capsule())
+                                .foregroundStyle(.white)
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                } else {
+                    LazyVGrid(columns: columns, spacing: 18) {
+                        ForEach(albums, id: \.id) { album in
+                            ZStack(alignment: .bottomTrailing) {
+                                NavigationLink {
+                                    AlbumDetailView(albumID: album.id)
+                                } label: {
+                                    ArtworkTile(
+                                        title: album.title,
+                                        subtitle: album.artist,
+                                        artworkURL: album.artworkPath.map { store.rootURL.appendingPathComponent($0) }
+                                    )
+                                    .overlay(alignment: .topLeading) {
+                                        if playback.isQueued(albumID: album.id) {
+                                            Image(systemName: playback.isPlaying(albumID: album.id) ? "speaker.wave.2.fill" : "pause.circle.fill")
+                                                .font(.caption.weight(.semibold))
+                                                .padding(8)
+                                                .background(.thinMaterial, in: Circle())
+                                                .padding(10)
+                                                .foregroundStyle(.white)
+                                        }
                                     }
                                 }
-                            }
-                            .buttonStyle(.plain)
+                                .buttonStyle(.plain)
 
-                            Button {
-                                togglePlayback(for: album)
-                            } label: {
-                                Image(systemName: playback.isQueued(albumID: album.id) && playback.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.subheadline.weight(.semibold))
-                                    .frame(width: 40, height: 40)
-                                    .background(.ultraThinMaterial, in: Circle())
-                                    .foregroundStyle(.white)
+                                Button {
+                                    togglePlayback(for: album)
+                                } label: {
+                                    Image(systemName: playback.isQueued(albumID: album.id) && playback.isPlaying ? "pause.fill" : "play.fill")
+                                        .font(.subheadline.weight(.semibold))
+                                        .frame(width: 40, height: 40)
+                                        .background(.ultraThinMaterial, in: Circle())
+                                        .foregroundStyle(.white)
+                                }
+                                .buttonStyle(.plain)
+                                .padding(12)
                             }
-                            .buttonStyle(.plain)
-                            .padding(12)
                         }
                     }
                 }
             }
             .padding(20)
         }
-        .navigationTitle("Shelf")
+        .navigationTitle("棚")
         .searchable(text: $query, prompt: "アルバム / アーティスト / 曲名")
     }
 

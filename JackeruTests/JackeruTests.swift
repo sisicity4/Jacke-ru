@@ -55,6 +55,28 @@ final class JackeruTests: XCTestCase {
         XCTAssertFalse(album.issues.contains(.inconsistentDiscNumbers))
     }
 
+    func testAlbumSummaryDetectsTrackNumberGap() {
+        let tracks = [
+            makeTrack(title: "A1", track: 1, disc: 1),
+            makeTrack(title: "A3", track: 3, disc: 1)
+        ]
+
+        let album = AlbumSummary.make(for: tracks)
+
+        XCTAssertTrue(album.issues.contains(.trackNumberGap))
+    }
+
+    func testAlbumSummaryDetectsDuplicateTrackNumbers() {
+        let tracks = [
+            makeTrack(title: "A1", track: 1, disc: 1),
+            makeTrack(title: "A1-alt", track: 1, disc: 1)
+        ]
+
+        let album = AlbumSummary.make(for: tracks)
+
+        XCTAssertTrue(album.issues.contains(.duplicateTrackNumbers))
+    }
+
     func testImportAudioRollsBackCreatedFilesWhenLaterWriteFails() async {
         let rootURL = makeTemporaryDirectory()
         let firstSource = makeSourceAudio(named: "first.mp3")
@@ -262,17 +284,29 @@ final class JackeruTests: XCTestCase {
         XCTAssertEqual(PlaybackRepeatMode.one.next(), .off)
     }
 
-    private func makeTrack(title: String, track: Int, disc: Int) -> MusicTrack {
+    func testCollectionTemplateBuildsRecentAndCompletedVariants() {
+        let completeA = makeTrack(title: "A1", track: 1, disc: 1, albumTitle: "A", artworkPath: "Artwork/A.jpg")
+        let completeB = makeTrack(title: "B1", track: 1, disc: 1, albumTitle: "B", artworkPath: "Artwork/B.jpg")
+        let incomplete = makeTrack(title: "C1", track: 1, disc: 1, albumTitle: "C", artworkPath: nil)
+
+        let templates = CollectionTemplate.build(from: AlbumSummary.build(from: [completeA, completeB, incomplete]))
+
+        XCTAssertTrue(templates.contains(where: { $0.kind == .recentAdditions }))
+        XCTAssertTrue(templates.contains(where: { $0.kind == .completedAlbums }))
+        XCTAssertEqual(templates.first(where: { $0.kind == .completedAlbums })?.albums.count, 2)
+    }
+
+    private func makeTrack(title: String, track: Int, disc: Int, albumTitle: String = "Album", artworkPath: String? = "Artwork/shared.jpg") -> MusicTrack {
         MusicTrack(
             id: UUID(),
             originalFileName: "\(title).mp3",
             relativeAudioPath: "Audio/\(title).mp3",
-            relativeArtworkPath: "Artwork/\(title).jpg",
+            relativeArtworkPath: artworkPath,
             format: .mp3,
             tags: TrackTagSnapshot(
                 title: title,
                 artist: "Artist",
-                albumTitle: "Album",
+                albumTitle: albumTitle,
                 albumArtist: "Artist",
                 trackNumber: track,
                 discNumber: disc,

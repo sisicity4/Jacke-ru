@@ -24,7 +24,7 @@ struct RootView: View {
                 }
                 .tag(RootTab.home)
                 .tabItem {
-                    Label("Home", systemImage: "circle.grid.2x2.fill")
+                    Label("ホーム", systemImage: "circle.grid.2x2.fill")
                 }
 
                 NavigationStack(path: $shelfPath) {
@@ -33,7 +33,7 @@ struct RootView: View {
                 }
                 .tag(RootTab.shelf)
                 .tabItem {
-                    Label("Shelf", systemImage: "square.grid.2x2")
+                    Label("棚", systemImage: "square.grid.2x2")
                 }
 
                 NavigationStack(path: $artworkPath) {
@@ -42,7 +42,7 @@ struct RootView: View {
                 }
                 .tag(RootTab.artwork)
                 .tabItem {
-                    Label("Artwork", systemImage: "photo.stack")
+                    Label("アートワーク", systemImage: "photo.stack")
                 }
             }
             .tint(.white)
@@ -79,7 +79,7 @@ struct RootView: View {
                     }
             }
         }
-        .alert("Error", isPresented: Binding(
+        .alert("エラー", isPresented: Binding(
             get: { combinedErrorMessage != nil },
             set: { _ in
                 store.clearError()

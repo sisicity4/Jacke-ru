@@ -4,9 +4,14 @@ struct DashboardView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var playback: PlaybackStore
     let importAction: () -> Void
+    @State private var selectedTemplate: CollectionTemplate?
 
     private var recentAlbum: AlbumSummary? {
         store.albumSummaries.max(by: { $0.editedAt < $1.editedAt })
+    }
+
+    private var collectionTemplates: [CollectionTemplate] {
+        CollectionTemplate.build(from: store.albumSummaries)
     }
 
     var body: some View {
@@ -19,6 +24,7 @@ struct DashboardView: View {
                     emptyState
                 } else {
                     metrics
+                    templateSection
                     recentAlbumSpotlight
                     incompleteSection
                     recentSection
@@ -35,9 +41,12 @@ struct DashboardView: View {
                 Button {
                     importAction()
                 } label: {
-                    Label("Import", systemImage: "square.and.arrow.down")
+                    Label("取り込む", systemImage: "square.and.arrow.down")
                 }
             }
+        }
+        .sheet(item: $selectedTemplate) { template in
+            CollectionTemplateSheet(template: template, rootURL: store.rootURL)
         }
     }
 
@@ -69,8 +78,8 @@ struct DashboardView: View {
     private var workflowStrip: some View {
         HStack(spacing: 12) {
             QuickStartStepCard(symbol: "square.and.arrow.down", title: "取り込む", caption: "Files")
-            QuickStartStepCard(symbol: "photo.on.rectangle", title: "埋める", caption: "Artwork")
-            QuickStartStepCard(symbol: "square.grid.2x2", title: "並べる", caption: "Shelf")
+            QuickStartStepCard(symbol: "photo.on.rectangle", title: "埋める", caption: "画像")
+            QuickStartStepCard(symbol: "square.grid.2x2", title: "並べる", caption: "棚")
         }
     }
 
@@ -91,8 +100,22 @@ struct DashboardView: View {
 
     private var metrics: some View {
         HStack(spacing: 12) {
-            MetricCard(label: "Albums", value: "\(store.albumSummaries.count)", caption: "棚に並んでいる作品")
-            MetricCard(label: "Artwork", value: "\(store.completedAlbums.count)", caption: "完成したアルバム")
+            MetricCard(label: "作品数", value: "\(store.albumSummaries.count)", caption: "棚に並んでいる作品")
+            MetricCard(label: "完成", value: "\(store.completedAlbums.count)", caption: "仕上がったアルバム")
+        }
+    }
+
+    @ViewBuilder
+    private var templateSection: some View {
+        if !collectionTemplates.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                sectionHeader("テンプレート")
+                ForEach(collectionTemplates) { template in
+                    CollectionTemplateCard(template: template, rootURL: store.rootURL) {
+                        selectedTemplate = template
+                    }
+                }
+            }
         }
     }
 
@@ -100,7 +123,7 @@ struct DashboardView: View {
     private var recentAlbumSpotlight: some View {
         if let recentAlbum {
             VStack(alignment: .leading, spacing: 12) {
-                sectionHeader("Recently Touched")
+                sectionHeader("最近触った作品")
                 GlassPanel {
                     VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .top, spacing: 14) {
@@ -124,7 +147,7 @@ struct DashboardView: View {
                                     .font(.subheadline)
                                     .foregroundStyle(.white.opacity(0.65))
                                     .lineLimit(1)
-                                CompletionBar(rate: recentAlbum.completionRate, label: "Artwork coverage")
+                                CompletionBar(rate: recentAlbum.completionRate, label: "アートワーク完成度")
                             }
                         }
 
@@ -164,7 +187,7 @@ struct DashboardView: View {
 
     private var incompleteSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Needs Artwork")
+            sectionHeader("未完成の作品")
             ForEach(store.incompleteAlbums.prefix(4), id: \.id) { album in
                 NavigationLink {
                     AlbumDetailView(albumID: album.id)
@@ -184,8 +207,8 @@ struct DashboardView: View {
                                     Text(album.missingArtworkCount == 0 ? "仕上げ済み" : "あと \(album.missingArtworkCount) 曲で完成")
                                         .font(.headline)
                                         .foregroundStyle(.white)
-                                    CompletionBar(rate: album.completionRate, label: "Artwork coverage")
-                                    FlowLayout(items: album.issues.map(\.rawValue)) { item in
+                                    CompletionBar(rate: album.completionRate, label: "アートワーク完成度")
+                                    FlowLayout(items: album.issues.map(\.label)) { item in
                                         IssueBadge(text: item)
                                     }
                                 }
@@ -200,18 +223,24 @@ struct DashboardView: View {
 
     private var recentSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            sectionHeader("Recent")
+            sectionHeader("最近編集した曲")
             ForEach(store.recentlyEditedTracks.prefix(5), id: \.id) { track in
                 GlassPanel {
                     HStack(spacing: 14) {
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(track.tags.title)
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                            Text("\(track.tags.artist.nonEmpty ?? "Unknown Artist") • \(track.tags.albumTitle.nonEmpty ?? "No Album")")
-                                .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.65))
+                        NavigationLink {
+                            AlbumDetailView(albumID: track.albumGroupingKey)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(track.tags.title)
+                                    .font(.headline)
+                                    .foregroundStyle(.white)
+                                Text("\(track.tags.artist.nonEmpty ?? "Unknown Artist") • \(track.tags.albumTitle.nonEmpty ?? "No Album")")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(0.65))
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .buttonStyle(.plain)
                         Spacer()
                         Button {
                             togglePlayback(for: track)
@@ -224,7 +253,6 @@ struct DashboardView: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
         }

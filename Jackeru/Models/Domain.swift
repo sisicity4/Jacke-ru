@@ -95,10 +95,31 @@ enum AlbumIssue: String, Codable, Hashable, CaseIterable, Identifiable, Sendable
     case missingArtwork = "Artwork Missing"
     case mixedArtwork = "Artwork Mixed"
     case missingTrackNumbers = "Track Numbers Missing"
+    case trackNumberGap = "Track Number Gap"
+    case duplicateTrackNumbers = "Duplicate Track Numbers"
     case inconsistentDiscNumbers = "Disc Numbers Inconsistent"
     case inconsistentAlbumArtist = "Album Artist Mismatch"
 
     var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .missingArtwork:
+            return "アートワーク未設定"
+        case .mixedArtwork:
+            return "アートワーク混在"
+        case .missingTrackNumbers:
+            return "曲番号未設定"
+        case .trackNumberGap:
+            return "曲番号欠番"
+        case .duplicateTrackNumbers:
+            return "曲番号重複"
+        case .inconsistentDiscNumbers:
+            return "Disc 不整合"
+        case .inconsistentAlbumArtist:
+            return "Album Artist 不一致"
+        }
+    }
 }
 
 struct AlbumSummary: Identifiable, Hashable, Sendable {
@@ -148,6 +169,7 @@ struct AlbumSummary: Identifiable, Hashable, Sendable {
         let positiveDiscNumbers = Set(discNumbers.filter { $0 > 0 })
         let hasMixedDiscPresence = sortedTracks.contains { $0.tags.discNumber == nil } && !discNumbers.isEmpty
         let missingTrackNumbers = sortedTracks.contains { $0.tags.trackNumber == nil }
+        let trackSequence = evaluateTrackSequenceIssues(for: sortedTracks)
         var issues: [AlbumIssue] = []
         if artworkCount == 0 {
             issues.append(.missingArtwork)
@@ -156,6 +178,12 @@ struct AlbumSummary: Identifiable, Hashable, Sendable {
         }
         if missingTrackNumbers {
             issues.append(.missingTrackNumbers)
+        }
+        if trackSequence.hasGap {
+            issues.append(.trackNumberGap)
+        }
+        if trackSequence.hasDuplicate {
+            issues.append(.duplicateTrackNumbers)
         }
         if hasMixedDiscPresence || discNumbersAreInconsistent(positiveDiscNumbers) {
             issues.append(.inconsistentDiscNumbers)
@@ -181,6 +209,31 @@ struct AlbumSummary: Identifiable, Hashable, Sendable {
             return false
         }
         return discNumbers != Set(1...highestDiscNumber)
+    }
+
+    private static func evaluateTrackSequenceIssues(for tracks: [MusicTrack]) -> (hasGap: Bool, hasDuplicate: Bool) {
+        let tracksByDisc = Dictionary(grouping: tracks, by: { $0.tags.discNumber ?? 1 })
+        var hasGap = false
+        var hasDuplicate = false
+
+        for discTracks in tracksByDisc.values {
+            let numbers = discTracks.compactMap(\.tags.trackNumber).filter { $0 > 0 }
+            guard !numbers.isEmpty else { continue }
+
+            if Set(numbers).count != numbers.count {
+                hasDuplicate = true
+            }
+
+            if let highest = numbers.max() {
+                let expected = Set(1...highest)
+                let actual = Set(numbers)
+                if actual != expected {
+                    hasGap = true
+                }
+            }
+        }
+
+        return (hasGap, hasDuplicate)
     }
 }
 
