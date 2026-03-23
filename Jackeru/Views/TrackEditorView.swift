@@ -5,12 +5,14 @@ struct TrackEditorView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var playback: PlaybackStore
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var shazam = ShazamRecognitionStore()
 
     let trackID: UUID
 
     @State private var draft = TrackEditorDraft(tags: .empty, artworkData: nil, applyArtworkToAlbum: true)
     @State private var photoItem: PhotosPickerItem?
     @State private var isImageImporterPresented = false
+    @State private var selectedBackup: TrackBackupEntry?
 
     private var track: MusicTrack? {
         store.track(id: trackID)
@@ -48,6 +50,7 @@ struct TrackEditorView: View {
                     }
 
                     Section("タグ") {
+                        shazamSection(for: track)
                         TextField("曲名", text: $draft.tags.title)
                         TextField("アーティスト", text: $draft.tags.artist)
                         TextField("アルバム名", text: $draft.tags.albumTitle)
@@ -72,6 +75,21 @@ struct TrackEditorView: View {
                                         dismiss()
                                     }
                                 }
+                            }
+
+                            ForEach(store.backups(for: track)) { backup in
+                                Button {
+                                    selectedBackup = backup
+                                } label: {
+                                    HStack {
+                                        Text(backup.label)
+                                        Spacer()
+                                        Text("この時点へ戻す")
+                                            .font(.caption)
+                                            .foregroundStyle(.white.opacity(0.55))
+                                    }
+                                }
+                                .foregroundStyle(.white)
                             }
                         }
                     }
@@ -124,6 +142,36 @@ struct TrackEditorView: View {
                     store.lastError = error.localizedDescription
                 }
             }
+            .alert(
+                "バックアップを復元",
+                isPresented: Binding(
+                    get: { selectedBackup != nil },
+                    set: { isPresented in
+                        if !isPresented {
+                            selectedBackup = nil
+                        }
+                    }
+                ),
+                actions: {
+                    if let backup = selectedBackup {
+                        Button("\(backup.label) に戻す", role: .destructive) {
+                            Task {
+                                let didRestore = await store.restoreBackup(for: trackID, backupURL: backup.url)
+                                selectedBackup = nil
+                                if didRestore {
+                                    dismiss()
+                                }
+                            }
+                        }
+                    }
+                    Button("キャンセル", role: .cancel) {
+                        selectedBackup = nil
+                    }
+                },
+                message: {
+                    Text("この時点の音声タグとアートワークへ戻します。")
+                }
+            )
         }
     }
 
@@ -212,5 +260,47 @@ struct TrackEditorView: View {
             return "編集しながら頭出しで確認できます。アルバムループ中です。"
         }
         return "編集しながら頭出しで確認できます。"
+    }
+
+    @ViewBuilder
+    private func shazamSection(for track: MusicTrack) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                Task {
+                    shazam.clear()
+                    await shazam.recognize(audioURL: store.rootURL.appendingPathComponent(track.relativeAudioPath))
+                }
+            } label: {
+                Label(shazam.isRecognizing ? "認識中..." : "ShazamKit で候補を探す", systemImage: "waveform.badge.magnifyingglass")
+            }
+            .disabled(shazam.isRecognizing)
+
+            if let suggestion = shazam.suggestion {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("候補: \(suggestion.title)")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.white)
+                    Text("\(suggestion.artist) • \(suggestion.albumTitle)")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.65))
+                    Button("候補を反映") {
+                        if !suggestion.title.isEmpty {
+                            draft.tags.title = suggestion.title
+                        }
+                        if !suggestion.artist.isEmpty {
+                            draft.tags.artist = suggestion.artist
+                        }
+                        if !suggestion.albumTitle.isEmpty {
+                            draft.tags.albumTitle = suggestion.albumTitle
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            } else if let error = shazam.lastError {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.62))
+            }
+        }
     }
 }

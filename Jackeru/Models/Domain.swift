@@ -263,6 +263,20 @@ struct TrackEditorDraft: Equatable, Sendable {
     var applyArtworkToAlbum: Bool
 }
 
+struct BatchEditDraft: Equatable, Sendable {
+    var albumArtist: String = ""
+    var genre: String = ""
+    var year: Int?
+    var comment: String = ""
+
+    var hasChanges: Bool {
+        !albumArtist.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || !genre.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            || year != nil
+            || !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+}
+
 extension String {
     var nonEmpty: String? {
         isEmpty ? nil : self

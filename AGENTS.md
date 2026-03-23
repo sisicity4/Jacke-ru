@@ -23,7 +23,7 @@
 - Put playback-first UX decisions and wireframes in `docs/playback-wireframes-ja.md`.
 - Put prioritized UI cleanup and wiring tasks in `docs/ui-improvement-tasks-ja.md`.
 - Put iPhone device verification steps in `docs/iphone-device-test-checklist-ja.md`.
-- Put backlog grooming and implementation sequencing in `docs/unimplemented-tasks-ja.md`.
+- Put remaining backlog grooming and implementation sequencing in `docs/unimplemented-tasks-ja.md`.
 - Update `docs/status.md` and `docs/retrospective.md` when scope or implementation tradeoffs change.
 
 ## Docs Map
@@ -35,5 +35,5 @@
 - `docs/playback-wireframes-ja.md`: 再生機能を補助機能として足すときの画面設計と UX ルール。
 - `docs/ui-improvement-tasks-ja.md`: 画面ごとの改善タスク、優先順位、実装メモ。
 - `docs/iphone-device-test-checklist-ja.md`: iPhone 実機での確認手順、合格条件、記録欄。
-- `docs/unimplemented-tasks-ja.md`: 未実装機能の優先度付きタスク一覧と今回の実装対象。
+- `docs/unimplemented-tasks-ja.md`: 残タスクの優先度付き一覧、実装済み範囲、次の着手候補。
 - `docs/retrospective.md`: tradeoffs and next iterations.

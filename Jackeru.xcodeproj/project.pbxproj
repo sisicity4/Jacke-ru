@@ -19,11 +19,14 @@
 		7ECE5411C60443BA8D52432D /* SwiftTaggerMP4 in Frameworks */ = {isa = PBXBuildFile; productRef = 8BF3613B82AD3C7231B1F73C /* SwiftTaggerMP4 */; };
 		821B3E3F6249FDA6A8C18393 /* PlaybackService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12210D88878878D0ED5C4302 /* PlaybackService.swift */; };
 		89933E3375B36F7FBEEDBDD5 /* LibraryServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 732A93CF9D060F0F4098A11C /* LibraryServices.swift */; };
+		8DB2FAA1C7F28CFABEDADFD8 /* ShazamRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB96D197A5C9296E5DD8C0C2 /* ShazamRecognitionService.swift */; };
 		915C97ED2089F76D7D9C4CF9 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15A43CB15A322F3757D442F9 /* RootView.swift */; };
+		954B67ACBE6FC1E815D759D2 /* ManualTemplateStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFFA7E50023C11F5662C48D6 /* ManualTemplateStore.swift */; };
 		9E0C80365E6911BCE19A2D65 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1936C7DB47300A249B65D397 /* OnboardingView.swift */; };
 		AE2CE8AD63956238DD49897B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */; };
 		B2E4D81A2E9B2175D269B4EA /* CollectionTemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04E0D8FE3C947D5A3B2762C7 /* CollectionTemplatesView.swift */; };
 		BECEEDECF22D3ABE7DFFEC4E /* PlaybackViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65D27A894C972CB7D4192CC7 /* PlaybackViews.swift */; };
+		C5164038DB285986AC559A4B /* BatchEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B927D784E40807E013156F7 /* BatchEditView.swift */; };
 		C7312FAC1D141B7853B72D90 /* ArtworkInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */; };
 		D028023718C757D401984B6B /* DashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */; };
 		DBE4CA84F632367FF5427679 /* SFBAudioEngine in Frameworks */ = {isa = PBXBuildFile; productRef = B07555980462E44F12A75B17 /* SFBAudioEngine */; };
@@ -48,6 +51,7 @@
 		3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryShelfView.swift; sourceTree = "<group>"; };
 		3456A0C31AA4CCFA8B729EFC /* JackeruTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JackeruTests.swift; sourceTree = "<group>"; };
 		3C2B4B0C051CA2F8B42299F4 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5B927D784E40807E013156F7 /* BatchEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatchEditView.swift; sourceTree = "<group>"; };
 		5EBE6B97D89032B264818AC3 /* TrackEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackEditorView.swift; sourceTree = "<group>"; };
 		65D27A894C972CB7D4192CC7 /* PlaybackViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlaybackViews.swift; sourceTree = "<group>"; };
 		732A93CF9D060F0F4098A11C /* LibraryServices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryServices.swift; sourceTree = "<group>"; };
@@ -57,8 +61,10 @@
 		C5F1DC3484477E02EC4158F8 /* Domain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Domain.swift; sourceTree = "<group>"; };
 		C6A34B1D8B8221D3EDD12356 /* Jackeru.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Jackeru.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D5C738CD7B7646FDEC62436D /* SharedViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedViews.swift; sourceTree = "<group>"; };
+		DB96D197A5C9296E5DD8C0C2 /* ShazamRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShazamRecognitionService.swift; sourceTree = "<group>"; };
 		DE02E12FEB746C4862EAED98 /* CollectionTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionTemplate.swift; sourceTree = "<group>"; };
 		E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DashboardView.swift; sourceTree = "<group>"; };
+		FFFA7E50023C11F5662C48D6 /* ManualTemplateStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ManualTemplateStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -80,6 +86,7 @@
 			children = (
 				89623E3C75D0E0D0479F8095 /* AlbumDetailView.swift */,
 				93E8F85247C503949DD139C3 /* ArtworkInboxView.swift */,
+				5B927D784E40807E013156F7 /* BatchEditView.swift */,
 				04E0D8FE3C947D5A3B2762C7 /* CollectionTemplatesView.swift */,
 				E8B41F2C8A5D29B23F76BFE5 /* DashboardView.swift */,
 				3344BE0DF8915DB2E44EBA0E /* LibraryShelfView.swift */,
@@ -159,7 +166,9 @@
 			isa = PBXGroup;
 			children = (
 				732A93CF9D060F0F4098A11C /* LibraryServices.swift */,
+				FFFA7E50023C11F5662C48D6 /* ManualTemplateStore.swift */,
 				12210D88878878D0ED5C4302 /* PlaybackService.swift */,
+				DB96D197A5C9296E5DD8C0C2 /* ShazamRecognitionService.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -268,6 +277,7 @@
 			files = (
 				0F9A13268272CCD8E69E1CDC /* AlbumDetailView.swift in Sources */,
 				C7312FAC1D141B7853B72D90 /* ArtworkInboxView.swift in Sources */,
+				C5164038DB285986AC559A4B /* BatchEditView.swift in Sources */,
 				7C8C01F9ACB7F787CFF9112D /* CollectionTemplate.swift in Sources */,
 				B2E4D81A2E9B2175D269B4EA /* CollectionTemplatesView.swift in Sources */,
 				D028023718C757D401984B6B /* DashboardView.swift in Sources */,
@@ -275,11 +285,13 @@
 				3CBA154D61C1035A8CB8341D /* JackeruApp.swift in Sources */,
 				89933E3375B36F7FBEEDBDD5 /* LibraryServices.swift in Sources */,
 				04F025C5E97BB9D455A3B98E /* LibraryShelfView.swift in Sources */,
+				954B67ACBE6FC1E815D759D2 /* ManualTemplateStore.swift in Sources */,
 				9E0C80365E6911BCE19A2D65 /* OnboardingView.swift in Sources */,
 				821B3E3F6249FDA6A8C18393 /* PlaybackService.swift in Sources */,
 				BECEEDECF22D3ABE7DFFEC4E /* PlaybackViews.swift in Sources */,
 				915C97ED2089F76D7D9C4CF9 /* RootView.swift in Sources */,
 				50B88BF4235110DDF7A2CDD0 /* SharedViews.swift in Sources */,
+				8DB2FAA1C7F28CFABEDADFD8 /* ShazamRecognitionService.swift in Sources */,
 				7D614CAA10D5128131D5A70D /* TrackEditorView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -398,6 +410,9 @@
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アートワーク画像を取り込むために写真ライブラリを利用します。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIBackgroundModes = (
+					audio,
+				);
 				INFOPLIST_KEY_UIFileSharingEnabled = NO;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -422,6 +437,9 @@
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "アートワーク画像を取り込むために写真ライブラリを利用します。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
+				INFOPLIST_KEY_UIBackgroundModes = (
+					audio,
+				);
 				INFOPLIST_KEY_UIFileSharingEnabled = NO;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				LD_RUNPATH_SEARCH_PATHS = (

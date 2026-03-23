@@ -9,6 +9,7 @@ struct AlbumDetailView: View {
     @State private var selectedTrack: MusicTrack?
     @State private var photoItem: PhotosPickerItem?
     @State private var isImageImporterPresented = false
+    @State private var isShowingBatchEdit = false
 
     private var album: AlbumSummary? {
         store.album(id: albumID)
@@ -52,8 +53,18 @@ struct AlbumDetailView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        isShowingBatchEdit = true
+                    } label: {
+                        Image(systemName: "slider.horizontal.3")
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     albumMenu
                 }
+            }
+            .sheet(isPresented: $isShowingBatchEdit) {
+                BatchEditView(albumID: albumID)
             }
     }
 

@@ -5,25 +5,40 @@ struct CollectionTemplateCard: View {
     let template: CollectionTemplate
     let rootURL: URL
     let openTemplate: () -> Void
+    var editTemplate: (() -> Void)?
 
     var body: some View {
-        Button(action: openTemplate) {
-            GlassPanel {
-                VStack(alignment: .leading, spacing: 14) {
-                    templatePreviewGrid
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(template.title)
-                            .font(.headline)
-                            .foregroundStyle(.white)
-                        Text(template.subtitle)
-                            .font(.caption)
-                            .foregroundStyle(.white.opacity(0.62))
-                            .lineLimit(2)
+        GlassPanel {
+            VStack(alignment: .leading, spacing: 14) {
+                Button(action: openTemplate) {
+                    VStack(alignment: .leading, spacing: 14) {
+                        templatePreviewGrid
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(template.title)
+                                .font(.headline)
+                                .foregroundStyle(.white)
+                            Text(template.subtitle)
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.62))
+                                .lineLimit(2)
+                        }
                     }
+                }
+                .buttonStyle(.plain)
+
+                if let editTemplate {
+                    Button(action: editTemplate) {
+                        Label(template.albums.isEmpty ? "作品を選ぶ" : "選び直す", systemImage: "slider.horizontal.3")
+                            .font(.subheadline.weight(.semibold))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.1), in: Capsule())
+                            .foregroundStyle(.white)
+                    }
+                    .buttonStyle(.plain)
                 }
             }
         }
-        .buttonStyle(.plain)
     }
 
     private var templatePreviewGrid: some View {
@@ -91,8 +106,14 @@ struct CollectionTemplateSheet: View {
                                     }
                                     .buttonStyle(.plain)
                                 } else {
-                                    ProgressView()
-                                        .tint(.white)
+                                    if template.albums.isEmpty {
+                                        Text("先にこのテンプレートへ作品を選ぶと、ここに共有画像が出ます。")
+                                            .font(.subheadline)
+                                            .foregroundStyle(.white.opacity(0.62))
+                                    } else {
+                                        ProgressView()
+                                            .tint(.white)
+                                    }
                                 }
                             }
                         }
@@ -136,7 +157,10 @@ struct CollectionTemplatePoster: View {
     let template: CollectionTemplate
     let rootURL: URL
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+    private var columns: [GridItem] {
+        let count = template.kind == .curatedFortyTwo ? 6 : 3
+        return Array(repeating: GridItem(.flexible(), spacing: 10), count: count)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -153,7 +177,7 @@ struct CollectionTemplatePoster: View {
             }
 
             LazyVGrid(columns: columns, spacing: 10) {
-                ForEach(template.albums.prefix(9), id: \.id) { album in
+                ForEach(template.albums.prefix(template.kind.selectionLimit ?? 9), id: \.id) { album in
                     posterArtwork(for: album.artworkPath.map { rootURL.appendingPathComponent($0) })
                 }
             }
@@ -197,5 +221,95 @@ struct CollectionTemplatePoster: View {
                         .foregroundStyle(.white.opacity(0.72))
                 }
         }
+    }
+}
+
+struct TemplateSelectionSheet: View {
+    let kind: CollectionTemplateKind
+    let albums: [AlbumSummary]
+
+    @EnvironmentObject private var manualTemplates: ManualTemplateStore
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedIDs: Set<String> = []
+
+    var body: some View {
+        NavigationStack {
+            List(albums, id: \.id) { album in
+                Button {
+                    toggle(albumID: album.id)
+                } label: {
+                    HStack(spacing: 12) {
+                        selectionIndicator(album.id)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(album.title)
+                                .foregroundStyle(.white)
+                            Text(album.artist)
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.6))
+                        }
+                        Spacer()
+                    }
+                }
+                .buttonStyle(.plain)
+                .listRowBackground(Color.clear)
+            }
+            .scrollContentBackground(.hidden)
+            .background(StudioBackground())
+            .navigationTitle(kind.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("閉じる") {
+                        dismiss()
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("保存") {
+                        manualTemplates.setSelections(Array(selectedIDs), for: kind)
+                        dismiss()
+                    }
+                    .fontWeight(.semibold)
+                }
+            }
+            .safeAreaInset(edge: .top) {
+                GlassPanel {
+                    HStack {
+                        Text("\(selectedIDs.count) / \(kind.selectionLimit ?? 0) 枚")
+                            .foregroundStyle(.white)
+                        Spacer()
+                        Text(kind.subtitle)
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .task {
+                selectedIDs = Set(manualTemplates.selection(for: kind))
+            }
+        }
+    }
+
+    private func toggle(albumID: String) {
+        if selectedIDs.contains(albumID) {
+            selectedIDs.remove(albumID)
+            return
+        }
+        let limit = kind.selectionLimit ?? .max
+        guard selectedIDs.count < limit else { return }
+        selectedIDs.insert(albumID)
+    }
+
+    private func selectionIndicator(_ albumID: String) -> some View {
+        Circle()
+            .fill(selectedIDs.contains(albumID) ? Color.white : Color.white.opacity(0.12))
+            .frame(width: 18, height: 18)
+            .overlay {
+                if selectedIDs.contains(albumID) {
+                    Image(systemName: "checkmark")
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(.black)
+                }
+            }
     }
 }

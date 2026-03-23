@@ -7,8 +7,12 @@
 - Mini Player and Now Playing sheet
 - Home / Shelf / Artwork Inbox playback shortcuts
 - Loop playback toggle
+- Background playback
+- Lock screen / remote command controls
+- Playback queue persistence
 - Home のテンプレート共有カード
 - `最近追加した盤` / `完成した盤` の画像書き出し
+- `私を構成する 9 枚` / `私を構成する 42 枚` の手動選択テンプレート
 - Local JSON persistence
 - App-managed audio/artwork/backups directories
 - Files import for `mp3` / `m4a` / `flac` / `wav`
@@ -19,24 +23,36 @@
 - Transactional import / save / album artwork apply with rollback on failure
 - Completion metrics for artwork coverage
 - Recent additions / recent edits / complete / incomplete sections
-- Latest-backup restore flow
+- Multi-step backup restore flow
 - Backup retention cap
 - Local playback for album detail and track preview
 - Now Playing から album detail / current track edit への復帰導線
+- Album 単位の batch edit
+- ShazamKit による補助認識
+- 高度な fuzzy matching の強化
+- App Icon 設定
 
 ## Partially implemented
 - 表記ゆれ検出
-  - MVP では album artist と title の近似候補、track 番号の欠番、track 番号重複を検出
-  - より高度な fuzzy matching は未着手
+  - album artist と title の近似候補、track 番号の欠番、track 番号重複、token / bigram / 距離ベースの近似検出まで対応
+  - 作品名の別名辞書やより深い自動修正は未実装
 - 再生導線
-  - Home / Shelf / Artwork Inbox / Album Detail / Track Editor / Mini Player / Now Playing までは接続済み
+  - Home / Shelf / Artwork Inbox / Album Detail / Track Editor / Mini Player / Now Playing まで接続済み
   - 15 秒スキップとシャッフル再生は採用しない
-  - バックグラウンド再生、ロック画面操作、queue 永続化は未着手
+  - AirPlay、ReplayGain、波形表示は未実装
 - コレクションテンプレート
-  - `最近追加した盤` と `完成した盤` の 2 種は実装済み
-  - `私を構成する 9 枚 / 42 枚` などの手動選択型テンプレは未着手
+  - `最近追加した盤` `完成した盤` `私を構成する 9 枚` `私を構成する 42 枚` までは実装済み
+  - テンプレート編集の高度な並べ替えや注釈は未実装
+- Undo
+  - バックアップ一覧から任意世代へ戻せる
+  - 編集単位の細粒度 Undo / Redo スタックは未実装
+- Batch edit
+  - Album 単位で `Album Artist / Genre / Year / Comment` を一括編集できる
+  - 複数 album をまたぐ一括修正は未実装
 
 ## Deferred
-- ShazamKit assist
-- Multi-step undo history
-- Batch tag editing across multiple albums
+- AirPlay
+- ReplayGain
+- 波形表示
+- 複数 album をまたぐ batch edit
+- 編集単位の Undo / Redo スタック

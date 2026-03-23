@@ -1,7 +1,9 @@
 import AVFAudio
 import Foundation
+import MediaPlayer
+import UIKit
 
-enum PlaybackRepeatMode: String, CaseIterable, Sendable {
+enum PlaybackRepeatMode: String, CaseIterable, Sendable, Codable {
     case off
     case all
     case one
@@ -71,6 +73,47 @@ struct PlaybackItem: Identifiable, Equatable, Sendable {
     }
 }
 
+private struct PlaybackSnapshot: Codable {
+    var queue: [PlaybackItemSnapshot]
+    var currentIndex: Int?
+    var currentTime: TimeInterval
+    var repeatMode: PlaybackRepeatMode
+}
+
+private struct PlaybackItemSnapshot: Codable {
+    let id: UUID
+    let albumID: String
+    let title: String
+    let artist: String
+    let albumTitle: String
+    let audioURL: URL
+    let artworkURL: URL?
+}
+
+private extension PlaybackItem {
+    init(snapshot: PlaybackItemSnapshot) {
+        id = snapshot.id
+        albumID = snapshot.albumID
+        title = snapshot.title
+        artist = snapshot.artist
+        albumTitle = snapshot.albumTitle
+        audioURL = snapshot.audioURL
+        artworkURL = snapshot.artworkURL
+    }
+
+    var snapshot: PlaybackItemSnapshot {
+        PlaybackItemSnapshot(
+            id: id,
+            albumID: albumID,
+            title: title,
+            artist: artist,
+            albumTitle: albumTitle,
+            audioURL: audioURL,
+            artworkURL: artworkURL
+        )
+    }
+}
+
 @MainActor
 final class PlaybackStore: ObservableObject {
     @Published private(set) var queue: [PlaybackItem] = []
@@ -83,8 +126,11 @@ final class PlaybackStore: ObservableObject {
     @Published var lastError: String?
 
     private let delegateProxy = AudioPlayerDelegateProxy()
+    private let defaults: UserDefaults
+    private let snapshotKey = "playback.snapshot"
     private var audioPlayer: AVAudioPlayer?
     private var progressTimer: Timer?
+    private var pendingStartTime: TimeInterval?
 
     var currentItem: PlaybackItem? {
         guard let currentIndex, queue.indices.contains(currentIndex) else { return nil }
@@ -101,12 +147,16 @@ final class PlaybackStore: ObservableObject {
         return currentIndex > queue.startIndex
     }
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         delegateProxy.didFinishPlayback = { [weak self] in
             Task { @MainActor in
                 self?.handleTrackCompletion()
             }
         }
+        configureRemoteCommands()
+        restoreSnapshot()
+        updateNowPlayingInfo()
     }
 
     func play(album: AlbumSummary, startingAt track: MusicTrack, libraryRoot: URL) {
@@ -120,6 +170,10 @@ final class PlaybackStore: ObservableObject {
     }
 
     func togglePlayback() {
+        if audioPlayer == nil, let currentIndex, queue.indices.contains(currentIndex) {
+            startPlayback(at: currentIndex, startTime: currentTime)
+            return
+        }
         guard let audioPlayer else { return }
         if audioPlayer.isPlaying {
             audioPlayer.pause()
@@ -131,6 +185,7 @@ final class PlaybackStore: ObservableObject {
             startTimer()
         }
         syncProgress()
+        persistSnapshot()
     }
 
     func playNext() {
@@ -169,6 +224,7 @@ final class PlaybackStore: ObservableObject {
         guard let audioPlayer else { return }
         audioPlayer.currentTime = min(max(0, time), audioPlayer.duration)
         syncProgress()
+        persistSnapshot()
     }
 
     func skip(by delta: TimeInterval) {
@@ -182,6 +238,8 @@ final class PlaybackStore: ObservableObject {
 
     func cycleRepeatMode() {
         repeatMode = repeatMode.next()
+        updateNowPlayingInfo()
+        persistSnapshot()
     }
 
     func presentNowPlaying() {
@@ -225,7 +283,7 @@ final class PlaybackStore: ObservableObject {
         startPlayback(at: startingIndex)
     }
 
-    private func startPlayback(at index: Int) {
+    private func startPlayback(at index: Int, startTime: TimeInterval? = nil) {
         guard queue.indices.contains(index) else { return }
 
         do {
@@ -235,11 +293,19 @@ final class PlaybackStore: ObservableObject {
             player.prepareToPlay()
             audioPlayer = player
             currentIndex = index
+            if let startTime {
+                player.currentTime = min(max(0, startTime), player.duration)
+            } else if let pendingStartTime {
+                player.currentTime = min(max(0, pendingStartTime), player.duration)
+                self.pendingStartTime = nil
+            }
             duration = player.duration
             currentTime = player.currentTime
             player.play()
             isPlaying = player.isPlaying
             startTimer()
+            updateNowPlayingInfo()
+            persistSnapshot()
         } catch {
             lastError = "再生を開始できませんでした。\(error.localizedDescription)"
             finishQueue()
@@ -271,6 +337,8 @@ final class PlaybackStore: ObservableObject {
             currentTime = 0
             duration = 0
         }
+        updateNowPlayingInfo()
+        persistSnapshot()
     }
 
     private func prepareAudioSession() throws {
@@ -294,10 +362,107 @@ final class PlaybackStore: ObservableObject {
     }
 
     private func syncProgress() {
-        guard let audioPlayer else { return }
-        currentTime = audioPlayer.currentTime
-        duration = audioPlayer.duration
-        isPlaying = audioPlayer.isPlaying
+        if let audioPlayer {
+            currentTime = audioPlayer.currentTime
+            duration = audioPlayer.duration
+            isPlaying = audioPlayer.isPlaying
+        }
+        updateNowPlayingInfo()
+        persistSnapshot()
+    }
+
+    private func configureRemoteCommands() {
+        let commandCenter = MPRemoteCommandCenter.shared()
+        commandCenter.playCommand.isEnabled = true
+        commandCenter.pauseCommand.isEnabled = true
+        commandCenter.nextTrackCommand.isEnabled = true
+        commandCenter.previousTrackCommand.isEnabled = true
+        commandCenter.changePlaybackPositionCommand.isEnabled = true
+
+        commandCenter.playCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            if !self.isPlaying {
+                self.togglePlayback()
+            }
+            return .success
+        }
+        commandCenter.pauseCommand.addTarget { [weak self] _ in
+            guard let self else { return .commandFailed }
+            if self.isPlaying {
+                self.togglePlayback()
+            }
+            return .success
+        }
+        commandCenter.nextTrackCommand.addTarget { [weak self] _ in
+            self?.playNext()
+            return .success
+        }
+        commandCenter.previousTrackCommand.addTarget { [weak self] _ in
+            self?.playPreviousOrRestart()
+            return .success
+        }
+        commandCenter.changePlaybackPositionCommand.addTarget { [weak self] event in
+            guard let self, let event = event as? MPChangePlaybackPositionCommandEvent else {
+                return .commandFailed
+            }
+            self.seek(to: event.positionTime)
+            return .success
+        }
+    }
+
+    private func updateNowPlayingInfo() {
+        guard let currentItem else {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+            return
+        }
+
+        var nowPlaying: [String: Any] = [
+            MPMediaItemPropertyTitle: currentItem.title,
+            MPMediaItemPropertyArtist: currentItem.artist,
+            MPMediaItemPropertyAlbumTitle: currentItem.albumTitle,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: currentTime,
+            MPMediaItemPropertyPlaybackDuration: duration,
+            MPNowPlayingInfoPropertyPlaybackRate: isPlaying ? 1.0 : 0.0
+        ]
+
+        if let artworkURL = currentItem.artworkURL,
+           let image = UIImage(contentsOfFile: artworkURL.path) {
+            nowPlaying[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+        }
+
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nowPlaying
+    }
+
+    private func persistSnapshot() {
+        let snapshot = PlaybackSnapshot(
+            queue: queue.map(\.snapshot),
+            currentIndex: currentIndex,
+            currentTime: currentTime,
+            repeatMode: repeatMode
+        )
+        if let data = try? JSONEncoder().encode(snapshot) {
+            defaults.set(data, forKey: snapshotKey)
+        }
+    }
+
+    private func restoreSnapshot() {
+        guard let data = defaults.data(forKey: snapshotKey),
+              let snapshot = try? JSONDecoder().decode(PlaybackSnapshot.self, from: data)
+        else {
+            return
+        }
+
+        queue = snapshot.queue.map(PlaybackItem.init(snapshot:))
+        currentIndex = snapshot.currentIndex
+        currentTime = snapshot.currentTime
+        repeatMode = snapshot.repeatMode
+        pendingStartTime = snapshot.currentTime
+        if let currentIndex, queue.indices.contains(currentIndex),
+           let attributes = try? FileManager.default.attributesOfItem(atPath: queue[currentIndex].audioURL.path),
+           let size = attributes[.size] as? NSNumber,
+           size.intValue == 0 {
+            currentTime = 0
+        }
     }
 }
 

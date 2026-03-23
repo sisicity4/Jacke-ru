@@ -65,7 +65,23 @@ protocol BackupServicing {
     @discardableResult
     func snapshot(for track: MusicTrack, libraryRoot: URL, backupDirectory: URL) throws -> URL?
     func latestBackup(for track: MusicTrack, backupDirectory: URL) -> URL?
+    func backups(for track: MusicTrack, backupDirectory: URL) -> [URL]
     func trimBackups(for track: MusicTrack, backupDirectory: URL, keeping maxCount: Int)
+}
+
+struct TrackBackupEntry: Identifiable, Hashable, Sendable {
+    let url: URL
+    let createdAt: Date
+
+    var id: URL { url }
+
+    var label: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "ja_JP")
+        formatter.dateStyle = .medium
+        formatter.timeStyle = .short
+        return formatter.string(from: createdAt)
+    }
 }
 
 struct AudioImportService {
@@ -180,6 +196,13 @@ final class LibraryStore: ObservableObject {
         backupService.latestBackup(for: track, backupDirectory: backupDirectory) != nil
     }
 
+    func backups(for track: MusicTrack) -> [TrackBackupEntry] {
+        backupService.backups(for: track, backupDirectory: backupDirectory).map { url in
+            let createdAt = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return TrackBackupEntry(url: url, createdAt: createdAt)
+        }
+    }
+
     @discardableResult
     func applyArtworkToAlbum(_ data: Data, albumID: String) async -> Bool {
         guard let album = album(id: albumID) else { return false }
@@ -260,17 +283,57 @@ final class LibraryStore: ObservableObject {
     }
 
     @discardableResult
+    func applyBatchEdits(albumID: String, draft: BatchEditDraft) async -> Bool {
+        guard draft.hasChanges, let album = album(id: albumID) else { return false }
+
+        do {
+            let mutations = album.tracks.map { track -> TrackMutation in
+                var nextTags = track.tags
+                if let albumArtist = draft.albumArtist.nonEmpty {
+                    nextTags.albumArtist = albumArtist
+                }
+                if let genre = draft.genre.nonEmpty {
+                    nextTags.genre = genre
+                }
+                if let year = draft.year {
+                    nextTags.year = year
+                }
+                if let comment = draft.comment.nonEmpty {
+                    nextTags.comment = comment
+                }
+                return TrackMutation(trackID: track.id, tags: nextTags.normalized(), artworkData: try? normalizedArtworkData(for: track, incomingArtworkData: nil))
+            }
+
+            try commit(mutations: mutations)
+            bannerMessage = "アルバム全体にバッチ編集を適用しました。"
+            return true
+        } catch {
+            lastError = error.localizedDescription
+            return false
+        }
+    }
+
+    @discardableResult
     func restoreLatestBackup(for trackID: UUID) async -> Bool {
+        guard let track = track(id: trackID) else {
+            lastError = LibraryError.trackNotFound.localizedDescription
+            return false
+        }
+        guard let backupURL = backupService.latestBackup(for: track, backupDirectory: backupDirectory) else {
+            lastError = LibraryError.backupNotFound.localizedDescription
+            return false
+        }
+        return await restoreBackup(for: trackID, backupURL: backupURL)
+    }
+
+    @discardableResult
+    func restoreBackup(for trackID: UUID, backupURL: URL) async -> Bool {
         guard let track = track(id: trackID) else {
             lastError = LibraryError.trackNotFound.localizedDescription
             return false
         }
 
         do {
-            guard let backupURL = backupService.latestBackup(for: track, backupDirectory: backupDirectory) else {
-                throw LibraryError.backupNotFound
-            }
-
             let liveURL = rootURL.appendingPathComponent(track.relativeAudioPath)
             let currentAudioData = try Data(contentsOf: liveURL)
             let originalArtworkState = captureArtworkState(for: track)
@@ -594,7 +657,9 @@ final class LibraryStore: ObservableObject {
             for rhsIndex in albums.index(after: lhsIndex)..<albums.endIndex {
                 let lhs = albums[lhsIndex]
                 let rhs = albums[rhsIndex]
-                guard lhs.artist.foldedForMatching == rhs.artist.foldedForMatching else { continue }
+                let sameArtist = lhs.artist.foldedForMatching == rhs.artist.foldedForMatching
+                let artistSimilarity = similarityScore(lhs.artist.foldedForMatching, rhs.artist.foldedForMatching)
+                guard sameArtist || artistSimilarity >= 0.82 else { continue }
 
                 let left = lhs.title.foldedForMatching
                 let right = rhs.title.foldedForMatching
@@ -602,9 +667,13 @@ final class LibraryStore: ObservableObject {
 
                 let distance = levenshteinDistance(left, right)
                 let longestCount = max(left.count, right.count)
+                let dice = bigramDiceCoefficient(left, right)
+                let sortedTokenSimilarity = similarityScore(sortedTokenKey(lhs.title), sortedTokenKey(rhs.title))
                 let isNearDuplicate = left.contains(right)
                     || right.contains(left)
                     || Double(distance) / Double(longestCount) <= 0.25
+                    || dice >= 0.72
+                    || sortedTokenSimilarity >= 0.84
 
                 if isNearDuplicate {
                     issues.append(
@@ -643,6 +712,37 @@ final class LibraryStore: ObservableObject {
         }
 
         return distances[rhsCharacters.count]
+    }
+
+    private func sortedTokenKey(_ text: String) -> String {
+        text
+            .folding(options: [.diacriticInsensitive, .caseInsensitive], locale: .current)
+            .lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .sorted()
+            .joined(separator: " ")
+    }
+
+    private func similarityScore(_ lhs: String, _ rhs: String) -> Double {
+        guard !lhs.isEmpty, !rhs.isEmpty else { return 0 }
+        if lhs == rhs { return 1 }
+        let distance = levenshteinDistance(lhs, rhs)
+        return 1 - (Double(distance) / Double(max(lhs.count, rhs.count)))
+    }
+
+    private func bigramDiceCoefficient(_ lhs: String, _ rhs: String) -> Double {
+        let lhsPairs = bigrams(for: lhs)
+        let rhsPairs = bigrams(for: rhs)
+        guard !lhsPairs.isEmpty, !rhsPairs.isEmpty else { return 0 }
+        let overlap = lhsPairs.intersection(rhsPairs).count
+        return (2 * Double(overlap)) / Double(lhsPairs.count + rhsPairs.count)
+    }
+
+    private func bigrams(for text: String) -> Set<String> {
+        let characters = Array(text)
+        guard characters.count > 1 else { return Set([text]) }
+        return Set((0..<(characters.count - 1)).map { "\(characters[$0])\(characters[$0 + 1])" })
     }
 }
 
@@ -991,19 +1091,23 @@ struct BackupService: BackupServicing {
     }
 
     func latestBackup(for track: MusicTrack, backupDirectory: URL) -> URL? {
+        backups(for: track, backupDirectory: backupDirectory).first
+    }
+
+    func backups(for track: MusicTrack, backupDirectory: URL) -> [URL] {
         let trackBackupDirectory = backupDirectory.appendingPathComponent(track.id.uuidString, isDirectory: true)
         guard let items = try? FileManager.default.contentsOfDirectory(
             at: trackBackupDirectory,
             includingPropertiesForKeys: [.contentModificationDateKey],
             options: [.skipsHiddenFiles]
         ) else {
-            return nil
+            return []
         }
         return items.sorted { lhs, rhs in
             let lhsDate = (try? lhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             let rhsDate = (try? rhs.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             return lhsDate > rhsDate
-        }.first
+        }
     }
 
     func trimBackups(for track: MusicTrack, backupDirectory: URL, keeping maxCount: Int) {

@@ -3,15 +3,17 @@ import SwiftUI
 struct DashboardView: View {
     @EnvironmentObject private var store: LibraryStore
     @EnvironmentObject private var playback: PlaybackStore
+    @EnvironmentObject private var manualTemplates: ManualTemplateStore
     let importAction: () -> Void
     @State private var selectedTemplate: CollectionTemplate?
+    @State private var editingTemplateKind: CollectionTemplateKind?
 
     private var recentAlbum: AlbumSummary? {
         store.albumSummaries.max(by: { $0.editedAt < $1.editedAt })
     }
 
     private var collectionTemplates: [CollectionTemplate] {
-        CollectionTemplate.build(from: store.albumSummaries)
+        CollectionTemplate.build(from: store.albumSummaries) + manualTemplates.templates(from: store.albumSummaries)
     }
 
     var body: some View {
@@ -47,6 +49,9 @@ struct DashboardView: View {
         }
         .sheet(item: $selectedTemplate) { template in
             CollectionTemplateSheet(template: template, rootURL: store.rootURL)
+        }
+        .sheet(item: $editingTemplateKind) { kind in
+            TemplateSelectionSheet(kind: kind, albums: store.albumSummaries)
         }
     }
 
@@ -111,9 +116,14 @@ struct DashboardView: View {
             VStack(alignment: .leading, spacing: 12) {
                 sectionHeader("テンプレート")
                 ForEach(collectionTemplates) { template in
-                    CollectionTemplateCard(template: template, rootURL: store.rootURL) {
-                        selectedTemplate = template
-                    }
+                    CollectionTemplateCard(
+                        template: template,
+                        rootURL: store.rootURL,
+                        openTemplate: { selectedTemplate = template },
+                        editTemplate: template.kind.selectionLimit == nil ? nil : {
+                            editingTemplateKind = template.kind
+                        }
+                    )
                 }
             }
         }

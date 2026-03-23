@@ -296,6 +296,74 @@ final class JackeruTests: XCTestCase {
         XCTAssertEqual(templates.first(where: { $0.kind == .completedAlbums })?.albums.count, 2)
     }
 
+    func testManualTemplateStorePersistsSelectionsAndBuildsCuratedTemplates() {
+        let suiteName = "ManualTemplateStoreTests-\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suiteName) else {
+            XCTFail("Expected isolated defaults suite")
+            return
+        }
+        defaults.removePersistentDomain(forName: suiteName)
+
+        let first = AlbumSummary.make(for: [makeTrack(title: "A1", track: 1, disc: 1, albumTitle: "Alpha")])
+        let second = AlbumSummary.make(for: [makeTrack(title: "B1", track: 1, disc: 1, albumTitle: "Beta")])
+        let store = ManualTemplateStore(defaults: defaults)
+
+        store.setSelections([first.id, second.id], for: .curatedNine)
+        let templates = store.templates(from: [first, second])
+
+        XCTAssertEqual(store.selection(for: .curatedNine), [first.id, second.id])
+        XCTAssertEqual(templates.first(where: { $0.kind == .curatedNine })?.albums.map(\.id), [first.id, second.id])
+
+        let restored = ManualTemplateStore(defaults: defaults)
+        XCTAssertEqual(restored.selection(for: .curatedNine), [first.id, second.id])
+    }
+
+    func testApplyBatchEditsUpdatesOnlyProvidedFields() async {
+        let rootURL = makeTemporaryDirectory()
+        let sourceA = makeSourceAudio(named: "batch-a.mp3")
+        let sourceB = makeSourceAudio(named: "batch-b.mp3")
+        let store = LibraryStore(
+            rootURL: rootURL,
+            metadataReader: StubMetadataReader { url, _, fallbackTitle in
+                let trackNumber = url.lastPathComponent == "batch-a.mp3" ? 1 : 2
+                return ImportedMetadata(
+                    tags: TrackTagSnapshot(
+                        title: fallbackTitle,
+                        artist: "Artist",
+                        albumTitle: "Batch Album",
+                        albumArtist: "Original Album Artist",
+                        trackNumber: trackNumber,
+                        discNumber: 1,
+                        year: 2021,
+                        genre: "Original Genre",
+                        comment: "Original Comment"
+                    ),
+                    artworkData: nil
+                )
+            },
+            tagWriter: RecordingTagWriter(),
+            artworkNormalizer: IdentityArtworkNormalizer()
+        )
+
+        let didImport = await store.importAudio(from: [sourceA, sourceB])
+        XCTAssertTrue(didImport)
+        guard let albumID = store.albumSummaries.first?.id else {
+            XCTFail("Expected imported album summary")
+            return
+        }
+
+        let didApply = await store.applyBatchEdits(
+            albumID: albumID,
+            draft: BatchEditDraft(albumArtist: "Various Artists", genre: "", year: 2024, comment: "Unified")
+        )
+
+        XCTAssertTrue(didApply)
+        XCTAssertEqual(Set(store.tracks.map(\.tags.albumArtist)), ["Various Artists"])
+        XCTAssertEqual(Set(store.tracks.map(\.tags.year)), [2024])
+        XCTAssertEqual(Set(store.tracks.map(\.tags.comment)), ["Unified"])
+        XCTAssertEqual(Set(store.tracks.map(\.tags.genre)), ["Original Genre"])
+    }
+
     private func makeTrack(title: String, track: Int, disc: Int, albumTitle: String = "Album", artworkPath: String? = "Artwork/shared.jpg") -> MusicTrack {
         MusicTrack(
             id: UUID(),

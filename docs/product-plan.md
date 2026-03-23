@@ -15,11 +15,11 @@
 - バックアップと最新バックアップ復元
 
 ## 3. 後から追加すべき拡張機能
-- ShazamKit による補助認識
-- 表記ゆれの自動サジェスト強化
-- コレクションテンプレートの種類追加
+- 表記ゆれの自動修正提案
 - 共有画像レンダリングの高品位化
-- バッチ編集と Undo 履歴の強化
+- 複数 album をまたぐ batch edit
+- 編集単位の Undo / Redo 履歴
+- AirPlay / ReplayGain / 波形表示
 
 ## 4. 画面一覧
 - Home: 最初にやること、進捗、最近の変化、最近触った作品の補助再生
@@ -47,6 +47,8 @@
 - `TrackTagSnapshot`: 編集対象の基本タグ
 - `AlbumSummary`: Track 群から導出されるコレクション単位
 - `NearDuplicateIssue`: 表記ゆれ候補
+- `BatchEditDraft`: album 単位の一括編集下書き
+- `CollectionTemplate`: 自動生成テンプレートと手動選択テンプレート
 - `LibrarySnapshot`: ローカル JSON 永続化
 
 ## 7. ディレクトリ構成
@@ -95,10 +97,10 @@ Jacke-ru/
 実装済みコードは [JackeruApp.swift](../Jackeru/App/JackeruApp.swift) と [RootView.swift](../Jackeru/Views/RootView.swift) を参照。`TabView` を軸に Home / Shelf / Artwork Inbox を切り、`LibraryStore` に import と編集処理を集約しています。
 
 ## 12. 将来的な発展余地
-- よく聴いた盤 / 構成する 9 枚・42 枚のテンプレート
-- SNS 用の静かな画像シェア
+- よく聴いた盤のような派生テンプレート
+- SNS 用の静かな画像シェアの高品位化
 - リスニングログとの軽い連携
-- 編集後確認に強いローカル再生機能
+- AirPlay / ReplayGain / 波形表示
 
 ## 13. App Store向けの短い紹介文
 ローカル音源を整えて、アルバムとして美しく持つための音楽コレクションアプリ。タグ編集、ジャケット整理、棚表示までを静かに心地よく。
