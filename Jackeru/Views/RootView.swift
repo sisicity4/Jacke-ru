@@ -45,7 +45,7 @@ struct RootView: View {
                     Label("アートワーク", systemImage: "photo.stack")
                 }
             }
-            .tint(.white)
+            .tint(AppPalette.textPrimary)
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if playback.currentItem != nil {
@@ -112,9 +112,9 @@ struct RootView: View {
         }
         .sheet(isPresented: $playback.isPresentingNowPlaying) {
             NowPlayingSheet { albumID in
-                openAlbum(albumID)
+                openAlbumAfterNowPlayingDismisses(albumID)
             } editTrack: { trackID in
-                editingTrack = TrackEditorRoute(id: trackID)
+                openTrackEditorAfterNowPlayingDismisses(trackID)
             }
             .environmentObject(playback)
         }
@@ -145,6 +145,22 @@ struct RootView: View {
         homePath = []
         artworkPath = []
         shelfPath = [.album(albumID)]
+    }
+
+    private func openAlbumAfterNowPlayingDismisses(_ albumID: String) {
+        playback.dismissNowPlaying()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            openAlbum(albumID)
+        }
+    }
+
+    private func openTrackEditorAfterNowPlayingDismisses(_ trackID: UUID) {
+        playback.dismissNowPlaying()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            editingTrack = TrackEditorRoute(id: trackID)
+        }
     }
 }
 

@@ -23,7 +23,7 @@ struct BatchEditView: View {
                 Section("注意") {
                     Text("空欄の項目は変更しません。入力した項目だけを、このアルバム内の全曲へ適用します。")
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.7))
+                        .foregroundStyle(AppPalette.textSecondary)
                 }
             }
             .scrollContentBackground(.hidden)

@@ -16,10 +16,10 @@ struct CollectionTemplateCard: View {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(template.title)
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppPalette.textPrimary)
                             Text(template.subtitle)
                                 .font(.caption)
-                                .foregroundStyle(.white.opacity(0.62))
+                                .foregroundStyle(AppPalette.textSecondary)
                                 .lineLimit(2)
                         }
                     }
@@ -32,8 +32,8 @@ struct CollectionTemplateCard: View {
                             .font(.subheadline.weight(.semibold))
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.1), in: Capsule())
-                            .foregroundStyle(.white)
+                            .background(AppPalette.muted, in: Capsule())
+                            .foregroundStyle(AppPalette.textPrimary)
                     }
                     .buttonStyle(.plain)
                 }
@@ -59,10 +59,14 @@ struct CollectionTemplateCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Color.white.opacity(0.08))
+                .fill(AppPalette.controlBackground)
                 .overlay {
                     Image(systemName: "opticaldisc.fill")
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(AppPalette.border, lineWidth: 1)
                 }
         }
     }
@@ -89,10 +93,10 @@ struct CollectionTemplateSheet: View {
                             VStack(alignment: .leading, spacing: 10) {
                                 Text(template.title)
                                     .font(.title3.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                Text("ジャケット一覧を主役にした、静かな共有画像を書き出します。")
+                                    .foregroundStyle(AppPalette.textPrimary)
+                                Text("共有用の画像を書き出します。")
                                     .font(.subheadline)
-                                    .foregroundStyle(.white.opacity(0.65))
+                                    .foregroundStyle(AppPalette.textSecondary)
 
                                 if let exportURL {
                                     ShareLink(item: exportURL) {
@@ -101,18 +105,18 @@ struct CollectionTemplateSheet: View {
                                             .frame(maxWidth: .infinity)
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 12)
-                                            .background(Color.white, in: Capsule())
-                                            .foregroundStyle(.black)
+                                            .background(AppPalette.accent, in: Capsule())
+                                            .foregroundStyle(AppPalette.onAccent)
                                     }
                                     .buttonStyle(.plain)
                                 } else {
                                     if template.albums.isEmpty {
                                         Text("先にこのテンプレートへ作品を選ぶと、ここに共有画像が出ます。")
                                             .font(.subheadline)
-                                            .foregroundStyle(.white.opacity(0.62))
+                                            .foregroundStyle(AppPalette.textSecondary)
                                     } else {
                                         ProgressView()
-                                            .tint(.white)
+                                            .tint(AppPalette.textPrimary)
                                     }
                                 }
                             }
@@ -167,13 +171,13 @@ struct CollectionTemplatePoster: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("ジャケる")
                     .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.58))
+                    .foregroundStyle(AppPalette.textSecondary)
                 Text(template.title)
-                    .font(.system(size: 28, weight: .bold, design: .serif))
-                    .foregroundStyle(.white)
+                    .font(.system(size: 28, weight: .bold, design: .default))
+                    .foregroundStyle(AppPalette.textPrimary)
                 Text("\(template.albums.count) 枚")
                     .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.68))
+                    .foregroundStyle(AppPalette.textSecondary)
             }
 
             LazyVGrid(columns: columns, spacing: 10) {
@@ -184,23 +188,12 @@ struct CollectionTemplatePoster: View {
         }
         .padding(22)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            LinearGradient(
-                colors: [
-                    Color(red: 0.09, green: 0.09, blue: 0.10),
-                    Color(red: 0.04, green: 0.04, blue: 0.05),
-                    Color.black
-                ],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            ),
-            in: RoundedRectangle(cornerRadius: 32, style: .continuous)
-        )
+        .background(AppPalette.controlBackground, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
         .overlay {
             RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                .stroke(AppPalette.border, lineWidth: 1)
         }
-        .shadow(color: .black.opacity(0.28), radius: 18, x: 0, y: 10)
+        .shadow(color: .black.opacity(0.06), radius: 12, x: 0, y: 4)
     }
 
     @ViewBuilder
@@ -213,12 +206,12 @@ struct CollectionTemplatePoster: View {
                 .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(Color.white.opacity(0.08))
+                .fill(AppPalette.muted)
                 .aspectRatio(1, contentMode: .fit)
                 .overlay {
                     Image(systemName: "opticaldisc.fill")
                         .font(.system(size: 22))
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(AppPalette.textSecondary)
                 }
         }
     }
@@ -242,10 +235,10 @@ struct TemplateSelectionSheet: View {
                         selectionIndicator(album.id)
                         VStack(alignment: .leading, spacing: 4) {
                             Text(album.title)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppPalette.textPrimary)
                             Text(album.artist)
                                 .font(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
+                                .foregroundStyle(AppPalette.textSecondary)
                         }
                         Spacer()
                     }
@@ -275,11 +268,11 @@ struct TemplateSelectionSheet: View {
                 GlassPanel {
                     HStack {
                         Text("\(selectedIDs.count) / \(kind.selectionLimit ?? 0) 枚")
-                            .foregroundStyle(.white)
+                            .foregroundStyle(AppPalette.textPrimary)
                         Spacer()
                         Text(kind.subtitle)
                             .font(.caption)
-                            .foregroundStyle(.white.opacity(0.6))
+                            .foregroundStyle(AppPalette.textSecondary)
                     }
                 }
                 .padding(.horizontal, 16)
@@ -302,13 +295,13 @@ struct TemplateSelectionSheet: View {
 
     private func selectionIndicator(_ albumID: String) -> some View {
         Circle()
-            .fill(selectedIDs.contains(albumID) ? Color.white : Color.white.opacity(0.12))
+            .fill(selectedIDs.contains(albumID) ? AppPalette.accent : AppPalette.muted)
             .frame(width: 18, height: 18)
             .overlay {
                 if selectedIDs.contains(albumID) {
                     Image(systemName: "checkmark")
                         .font(.caption2.weight(.bold))
-                        .foregroundStyle(.black)
+                        .foregroundStyle(AppPalette.onAccent)
                 }
             }
     }

@@ -12,10 +12,10 @@ struct ArtworkInboxView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(store.tracks.isEmpty ? "まだ音源がありません。" : "未設定アートワークのアルバムはありません。")
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppPalette.textPrimary)
                             Text(store.tracks.isEmpty ? "Home から Files を追加すると、ここに未完成アルバムが並びます。" : "いま見えているアルバムは、ひとまずアートワーク整理が済んでいます。")
                                 .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.65))
+                                .foregroundStyle(AppPalette.textSecondary)
                         }
                     }
                 } else {
@@ -34,10 +34,10 @@ struct ArtworkInboxView: View {
                                     VStack(alignment: .leading, spacing: 10) {
                                         Text(album.title)
                                             .font(.headline)
-                                            .foregroundStyle(.white)
+                                            .foregroundStyle(AppPalette.textPrimary)
                                         Text(album.artist)
                                             .font(.subheadline)
-                                            .foregroundStyle(.white.opacity(0.65))
+                                            .foregroundStyle(AppPalette.textSecondary)
                                         CompletionBar(
                                             rate: album.completionRate,
                                             label: "あと \(album.missingArtworkCount) 曲で完成"
@@ -53,8 +53,8 @@ struct ArtworkInboxView: View {
                                             .font(.subheadline.weight(.semibold))
                                             .padding(.horizontal, 14)
                                             .padding(.vertical, 10)
-                                            .background(Color.white, in: Capsule())
-                                            .foregroundStyle(.black)
+                                            .background(AppPalette.accent, in: Capsule())
+                                            .foregroundStyle(AppPalette.onAccent)
                                     }
                                     .buttonStyle(.plain)
 
@@ -68,8 +68,8 @@ struct ArtworkInboxView: View {
                                         .font(.subheadline.weight(.medium))
                                         .padding(.horizontal, 14)
                                         .padding(.vertical, 10)
-                                        .background(Color.white.opacity(0.1), in: Capsule())
-                                        .foregroundStyle(.white)
+                                        .background(AppPalette.muted, in: Capsule())
+                                        .foregroundStyle(AppPalette.textPrimary)
                                     }
                                     .buttonStyle(.plain)
                                 }

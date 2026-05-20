@@ -29,10 +29,10 @@ struct LibraryShelfView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(store.albumSummaries.isEmpty ? "まだ棚に作品がありません。" : "条件に合う作品が見つかりません。")
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppPalette.textPrimary)
                             Text(store.albumSummaries.isEmpty ? "Home から音源を取り込むと、ここにアルバムが並びます。" : "検索語かフィルタを変えると、別の作品が見つかるかもしれません。")
                                 .font(.subheadline)
-                                .foregroundStyle(.white.opacity(0.65))
+                                .foregroundStyle(AppPalette.textSecondary)
                             if !store.albumSummaries.isEmpty {
                                 Button("検索条件をリセット") {
                                     query = ""
@@ -41,8 +41,8 @@ struct LibraryShelfView: View {
                                 .font(.subheadline.weight(.semibold))
                                 .padding(.horizontal, 14)
                                 .padding(.vertical, 10)
-                                .background(Color.white.opacity(0.12), in: Capsule())
-                                .foregroundStyle(.white)
+                                .background(AppPalette.muted, in: Capsule())
+                                .foregroundStyle(AppPalette.textPrimary)
                                 .buttonStyle(.plain)
                             }
                         }
@@ -64,9 +64,9 @@ struct LibraryShelfView: View {
                                             Image(systemName: playback.isPlaying(albumID: album.id) ? "speaker.wave.2.fill" : "pause.circle.fill")
                                                 .font(.caption.weight(.semibold))
                                                 .padding(8)
-                                                .background(.thinMaterial, in: Circle())
+                                                .background(AppPalette.controlBackground, in: Circle())
                                                 .padding(10)
-                                                .foregroundStyle(.white)
+                                                .foregroundStyle(AppPalette.textPrimary)
                                         }
                                     }
                                 }
@@ -78,8 +78,9 @@ struct LibraryShelfView: View {
                                     Image(systemName: playback.isQueued(albumID: album.id) && playback.isPlaying ? "pause.fill" : "play.fill")
                                         .font(.subheadline.weight(.semibold))
                                         .frame(width: 40, height: 40)
-                                        .background(.ultraThinMaterial, in: Circle())
-                                        .foregroundStyle(.white)
+                                        .background(AppPalette.controlBackground, in: Circle())
+                                        .overlay(Circle().stroke(AppPalette.border, lineWidth: 1))
+                                        .foregroundStyle(AppPalette.textPrimary)
                                 }
                                 .buttonStyle(.plain)
                                 .padding(12)

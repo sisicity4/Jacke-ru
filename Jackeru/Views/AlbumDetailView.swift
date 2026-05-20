@@ -80,7 +80,7 @@ struct AlbumDetailView: View {
             }
         } else {
             Text("アルバムが見つかりません。")
-                .foregroundStyle(.white)
+                .foregroundStyle(AppPalette.textPrimary)
         }
     }
 
@@ -133,8 +133,8 @@ struct AlbumDetailView: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
                 Text("曲")
-                    .font(.system(.title3, design: .serif, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
 
                 ForEach(album.tracks, id: \.id) { track in
                     trackRow(track, isLast: track.id == album.tracks.last?.id)
@@ -153,22 +153,22 @@ struct AlbumDetailView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(track.tags.title)
                                 .font(.headline)
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppPalette.textPrimary)
                             Text("Disc \(track.tags.discNumber ?? 1) • Track \(track.tags.trackNumber ?? 0)")
                                 .font(.caption)
-                                .foregroundStyle(.white.opacity(0.6))
+                                .foregroundStyle(AppPalette.textSecondary)
                         }
                         Spacer()
                         if track.relativeArtworkPath != nil {
                             Image(systemName: "photo.fill")
-                                .foregroundStyle(.white.opacity(0.7))
+                                .foregroundStyle(AppPalette.textSecondary)
                         }
                         if playback.isCurrent(trackID: track.id) {
                             Image(systemName: playback.isPlaying ? "speaker.wave.2.fill" : "pause.circle.fill")
-                                .foregroundStyle(.white.opacity(0.82))
+                                .foregroundStyle(AppPalette.textPrimary)
                         }
                         Image(systemName: "chevron.right")
-                            .foregroundStyle(.white.opacity(0.4))
+                            .foregroundStyle(AppPalette.textSecondary)
                     }
                     .padding(.vertical, 8)
                 }
@@ -180,14 +180,14 @@ struct AlbumDetailView: View {
                     Image(systemName: playback.isCurrent(trackID: track.id) && playback.isPlaying ? "pause.fill" : "play.fill")
                         .font(.subheadline.weight(.semibold))
                         .frame(width: 38, height: 38)
-                        .background(Color.white.opacity(0.1), in: Circle())
-                        .foregroundStyle(.white)
+                        .background(AppPalette.muted, in: Circle())
+                        .foregroundStyle(AppPalette.textPrimary)
                 }
                 .buttonStyle(.plain)
             }
 
             if !isLast {
-                Divider().background(Color.white.opacity(0.08))
+                Divider()
             }
         }
     }
@@ -197,11 +197,11 @@ struct AlbumDetailView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(album.missingArtworkCount == 0 ? "このアルバムは完成しています。" : "あと \(album.missingArtworkCount) 曲で完成。")
                 .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.74))
+                .foregroundStyle(AppPalette.textPrimary)
             if album.missingArtworkCount > 0 {
                 Text("右上の画像ボタンから、写真・Files・クリップボードでまとめて整えられます。")
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.58))
+                    .foregroundStyle(AppPalette.textSecondary)
             }
         }
     }
@@ -219,8 +219,8 @@ struct AlbumDetailView: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 16)
                     .padding(.vertical, 10)
-                    .background(Color.white, in: Capsule())
-                    .foregroundStyle(.black)
+                    .background(AppPalette.accent, in: Capsule())
+                    .foregroundStyle(AppPalette.onAccent)
                 }
                 .buttonStyle(.plain)
 
@@ -229,12 +229,12 @@ struct AlbumDetailView: View {
                         playback.play(album: album, startingAt: firstTrack, libraryRoot: store.rootURL)
                     }
                 } label: {
-                    Label("先頭から", systemImage: "backward.end.fill")
-                        .font(.subheadline.weight(.medium))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .background(Color.white.opacity(0.1), in: Capsule())
-                        .foregroundStyle(.white)
+                        Label("先頭から", systemImage: "backward.end.fill")
+                            .font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .background(AppPalette.muted, in: Capsule())
+                            .foregroundStyle(AppPalette.textPrimary)
                 }
                 .buttonStyle(.plain)
             }
@@ -246,7 +246,7 @@ struct AlbumDetailView: View {
                     Text("ループ: \(playback.repeatMode.shortLabel)")
                 }
                 .font(.caption)
-                .foregroundStyle(.white.opacity(0.62))
+                .foregroundStyle(AppPalette.textSecondary)
             }
         }
     }
