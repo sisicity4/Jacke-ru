@@ -11,10 +11,10 @@ struct MiniPlayerBar: View {
                 VStack(spacing: 10) {
                     GeometryReader { proxy in
                         Capsule()
-                            .fill(Color.white.opacity(0.16))
+                            .fill(AppPalette.muted)
                             .overlay(alignment: .leading) {
                                 Capsule()
-                                    .fill(Color.white.opacity(0.9))
+                                    .fill(AppPalette.accent)
                                     .frame(width: max(20, proxy.size.width * progress))
                             }
                     }
@@ -27,11 +27,11 @@ struct MiniPlayerBar: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(item.title)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(AppPalette.textPrimary)
                                     .lineLimit(1)
                                 Text(item.artist)
                                     .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.62))
+                                    .foregroundStyle(AppPalette.textSecondary)
                                     .lineLimit(1)
                             }
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -44,8 +44,9 @@ struct MiniPlayerBar: View {
                             Image(systemName: playback.isPlaying ? "pause.fill" : "play.fill")
                                 .font(.subheadline.weight(.semibold))
                                 .frame(width: 38, height: 38)
-                                .background(Color.white.opacity(0.1), in: Circle())
-                                .foregroundStyle(.white)
+                                .background(AppPalette.controlBackground, in: Circle())
+                                .overlay(Circle().stroke(AppPalette.border, lineWidth: 1))
+                                .foregroundStyle(AppPalette.textPrimary)
                         }
                         .buttonStyle(.plain)
                     }
@@ -70,13 +71,21 @@ struct MiniPlayerBar: View {
                 .aspectRatio(1, contentMode: .fill)
                 .frame(width: 46, height: 46)
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(AppPalette.border, lineWidth: 1)
+                }
         } else {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.white.opacity(0.08))
+                .fill(AppPalette.controlBackground)
                 .frame(width: 46, height: 46)
                 .overlay {
-                    Image(systemName: "opticaldisc.fill")
-                        .foregroundStyle(.white.opacity(0.72))
+                    Image(systemName: "opticaldisc")
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(AppPalette.border, lineWidth: 1)
                 }
         }
     }
@@ -115,13 +124,15 @@ struct NowPlayingSheet: View {
                     Button("閉じる") {
                         dismiss()
                     }
+                    .foregroundStyle(AppPalette.textPrimary)
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if let albumID = playback.currentItem?.albumID {
-                        Button("アルバムを開く") {
+                        Button("アルバム") {
                             dismiss()
                             openAlbum(albumID)
                         }
+                        .foregroundStyle(AppPalette.textPrimary)
                     }
                 }
             }
@@ -133,15 +144,15 @@ struct NowPlayingSheet: View {
     private func titleBlock(_ item: PlaybackItem) -> some View {
         VStack(spacing: 8) {
             Text(item.title)
-                .font(.system(.largeTitle, design: .serif, weight: .bold))
-                .foregroundStyle(.white)
+                .font(.system(.largeTitle, design: .default, weight: .bold))
+                .foregroundStyle(AppPalette.textPrimary)
                 .multilineTextAlignment(.center)
             Text(item.artist)
                 .font(.title3.weight(.medium))
-                .foregroundStyle(.white.opacity(0.72))
+                .foregroundStyle(AppPalette.textPrimary)
             Text(item.albumTitle)
                 .font(.subheadline)
-                .foregroundStyle(.white.opacity(0.55))
+                .foregroundStyle(AppPalette.textSecondary)
         }
     }
 
@@ -154,7 +165,7 @@ struct NowPlayingSheet: View {
                 ),
                 in: 0...max(playback.duration, 1)
             )
-            .tint(.white)
+            .tint(AppPalette.textPrimary)
 
             HStack {
                 Text(playback.currentTime.clockString)
@@ -162,7 +173,7 @@ struct NowPlayingSheet: View {
                 Text(playback.duration.clockString)
             }
             .font(.caption)
-            .foregroundStyle(.white.opacity(0.62))
+            .foregroundStyle(AppPalette.textSecondary)
         }
     }
 
@@ -187,19 +198,19 @@ struct NowPlayingSheet: View {
             }
 
             HStack(spacing: 10) {
-            if let albumID = playback.currentItem?.albumID {
-                actionButton("アルバムを開く", systemImage: "square.grid.2x2") {
-                    dismiss()
-                    openAlbum(albumID)
+                if let albumID = playback.currentItem?.albumID {
+                    actionButton("アルバム", systemImage: "square.grid.2x2") {
+                        dismiss()
+                        openAlbum(albumID)
+                    }
                 }
-            }
 
-            if let trackID = playback.currentItem?.id {
-                actionButton("タグを編集", systemImage: "square.and.pencil") {
-                    dismiss()
-                    editTrack(trackID)
+                if let trackID = playback.currentItem?.id {
+                    actionButton("編集", systemImage: "square.and.pencil") {
+                        dismiss()
+                        editTrack(trackID)
+                    }
                 }
-            }
             }
         }
     }
@@ -208,8 +219,8 @@ struct NowPlayingSheet: View {
         GlassPanel {
             VStack(alignment: .leading, spacing: 12) {
                 Text("Queue")
-                    .font(.system(.title3, design: .serif, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .font(.headline.weight(.semibold))
+                    .foregroundStyle(AppPalette.textPrimary)
 
                 ForEach(playback.queue) { item in
                     Button {
@@ -217,22 +228,22 @@ struct NowPlayingSheet: View {
                     } label: {
                         HStack(spacing: 12) {
                             Circle()
-                                .fill(playback.isCurrent(trackID: item.id) ? Color.white : Color.white.opacity(0.18))
+                                .fill(playback.isCurrent(trackID: item.id) ? AppPalette.accent : AppPalette.muted)
                                 .frame(width: 8, height: 8)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.title)
                                     .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
+                                    .foregroundStyle(AppPalette.textPrimary)
                                     .lineLimit(1)
                                 Text(item.artist)
                                     .font(.caption)
-                                    .foregroundStyle(.white.opacity(0.58))
+                                    .foregroundStyle(AppPalette.textSecondary)
                                     .lineLimit(1)
                             }
                             Spacer()
                             if playback.isCurrent(trackID: item.id) {
                                 Image(systemName: playback.isPlaying ? "speaker.wave.2.fill" : "pause.circle.fill")
-                                    .foregroundStyle(.white.opacity(0.78))
+                                    .foregroundStyle(AppPalette.textPrimary)
                             }
                         }
                         .padding(.vertical, 4)
@@ -248,8 +259,9 @@ struct NowPlayingSheet: View {
             Image(systemName: systemName)
                 .font(prominent ? .title2 : .title3)
                 .frame(width: prominent ? 60 : 44, height: prominent ? 60 : 44)
-                .background(prominent ? Color.white : Color.white.opacity(0.08), in: Circle())
-                .foregroundStyle(prominent ? .black : .white)
+                .background(prominent ? AppPalette.accent : AppPalette.controlBackground, in: Circle())
+                .overlay(Circle().stroke(prominent ? Color.clear : AppPalette.border, lineWidth: 1))
+                .foregroundStyle(prominent ? AppPalette.onAccent : AppPalette.textPrimary)
         }
         .buttonStyle(.plain)
     }
@@ -261,8 +273,8 @@ struct NowPlayingSheet: View {
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
-                .background(Color.white.opacity(0.08), in: Capsule())
-                .foregroundStyle(.white)
+                .background(AppPalette.muted, in: Capsule())
+                .foregroundStyle(AppPalette.textPrimary)
         }
         .buttonStyle(.plain)
     }
@@ -275,14 +287,22 @@ struct NowPlayingSheet: View {
                 .aspectRatio(1, contentMode: .fill)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 32, style: .continuous)
+                        .stroke(AppPalette.border, lineWidth: 1)
+                }
         } else {
             RoundedRectangle(cornerRadius: 32, style: .continuous)
-                .fill(Color.white.opacity(0.06))
+                .fill(AppPalette.controlBackground)
                 .frame(height: 320)
                 .overlay {
-                    Image(systemName: "opticaldisc.fill")
+                    Image(systemName: "opticaldisc")
                         .font(.system(size: 56))
-                        .foregroundStyle(.white.opacity(0.72))
+                        .foregroundStyle(AppPalette.textSecondary)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: 32, style: .continuous)
+                        .stroke(AppPalette.border, lineWidth: 1)
                 }
         }
     }

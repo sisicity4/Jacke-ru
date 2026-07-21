@@ -31,8 +31,12 @@
 - ShazamKit による補助認識
 - 高度な fuzzy matching の強化
 - App Icon 設定
+- 実機 QA チェックリストと結果ログ雛形
 
 ## Partially implemented
+- 実機 QA
+  - 実機テスト手順、App Icon 確認観点、結果ログ雛形は追加済み
+  - iPhone 実機での確認結果蓄積は未着手
 - 表記ゆれ検出
   - album artist と title の近似候補、track 番号の欠番、track 番号重複、token / bigram / 距離ベースの近似検出まで対応
   - 作品名の別名辞書やより深い自動修正は未実装

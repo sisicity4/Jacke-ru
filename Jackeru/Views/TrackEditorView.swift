@@ -86,10 +86,10 @@ struct TrackEditorView: View {
                                         Spacer()
                                         Text("この時点へ戻す")
                                             .font(.caption)
-                                            .foregroundStyle(.white.opacity(0.55))
+                                            .foregroundStyle(AppPalette.textSecondary)
                                     }
                                 }
-                                .foregroundStyle(.white)
+                                .foregroundStyle(AppPalette.textPrimary)
                             }
                         }
                     }
@@ -186,7 +186,7 @@ struct TrackEditorView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
                 Text("新しいアートワークを保存前にプレビュー中")
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(AppPalette.textSecondary)
             }
             .listRowBackground(Color.clear)
             .padding(.vertical, 4)
@@ -217,8 +217,8 @@ struct TrackEditorView: View {
                     .font(.subheadline.weight(.semibold))
                     .padding(.horizontal, 14)
                     .padding(.vertical, 10)
-                    .background(Color.white.opacity(0.12), in: Capsule())
-                    .foregroundStyle(.white)
+                    .background(AppPalette.accent, in: Capsule())
+                    .foregroundStyle(AppPalette.onAccent)
                 }
                 .buttonStyle(.plain)
             }
@@ -230,7 +230,7 @@ struct TrackEditorView: View {
                 ),
                 in: 0...max(playback.isCurrent(trackID: track.id) ? playback.duration : 1, 1)
             )
-            .tint(.white)
+            .tint(AppPalette.textPrimary)
             .disabled(!playback.isCurrent(trackID: track.id))
 
             HStack {
@@ -239,11 +239,11 @@ struct TrackEditorView: View {
                 Text(playback.isCurrent(trackID: track.id) ? playback.duration.clockString : "0:00")
             }
             .font(.caption)
-            .foregroundStyle(.white.opacity(0.62))
+            .foregroundStyle(AppPalette.textSecondary)
 
             Text(playback.isCurrent(trackID: track.id) ? previewCaption(for: track) : "試聴を始めると、この場で再生位置を確認できます。")
                 .font(.caption)
-                .foregroundStyle(.white.opacity(0.62))
+                .foregroundStyle(AppPalette.textSecondary)
         }
         .listRowBackground(Color.clear)
         .padding(.vertical, 4)
@@ -279,10 +279,10 @@ struct TrackEditorView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("候補: \(suggestion.title)")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(AppPalette.textPrimary)
                     Text("\(suggestion.artist) • \(suggestion.albumTitle)")
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.65))
+                        .foregroundStyle(AppPalette.textSecondary)
                     Button("候補を反映") {
                         if !suggestion.title.isEmpty {
                             draft.tags.title = suggestion.title
@@ -299,7 +299,7 @@ struct TrackEditorView: View {
             } else if let error = shazam.lastError {
                 Text(error)
                     .font(.caption)
-                    .foregroundStyle(.white.opacity(0.62))
+                    .foregroundStyle(AppPalette.textSecondary)
             }
         }
     }

@@ -35,7 +35,7 @@ open Jackeru.xcodeproj
 
 CLI build:
 ```bash
-xcodebuild -project Jackeru.xcodeproj -scheme Jackeru -destination 'platform=iOS Simulator,name=iPhone 16' build
+xcodebuild -project Jackeru.xcodeproj -scheme Jackeru -destination 'generic/platform=iOS Simulator' build
 ```
 
 ## Docs
